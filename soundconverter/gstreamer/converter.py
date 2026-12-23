@@ -21,7 +21,6 @@
 
 
 import os
-from gettext import gettext as _
 
 from gi.repository import Gio, GLib, Gst
 
@@ -494,6 +493,14 @@ class Converter(Task):
 
     def run(self):
         """Call this in order to run the whole Converter task."""
+        try:
+            self._start()
+        except Exception as error:
+            # without calling done, the queue would wait forever
+            self._on_error(error)
+
+    def _start(self):
+        """Figure out the target path and start the pipeline."""
         self.newname = self.name_generator.generate_target_uri(self.sound_file)
 
         # temporary output file, in order to easily remove it without
@@ -543,11 +550,8 @@ class Converter(Task):
         dirname = gfile.get_parent()
         if dirname and not dirname.query_exists(None):
             logger.info(f"creating folder: '{beautify_uri(dirname.get_uri())}'")
-            if not dirname.make_directory_with_parents():
-                show_error(
-                    _("cannot create '{}' folder.").format(beautify_uri(dirname)),
-                )
-                return
+            # raises an error if it fails
+            dirname.make_directory_with_parents()
 
         command.append(
             f'{GSTREAMER_SINK} location="{vfs_encode_filename(self.temporary_filename)}"',
@@ -581,7 +585,10 @@ class Converter(Task):
             self._on_error(error)
         elif message.type == Gst.MessageType.EOS:
             # Conversion done
-            self._conversion_done()
+            try:
+                self._conversion_done()
+            except Exception as error:
+                self._on_error(error)
 
 
 # test

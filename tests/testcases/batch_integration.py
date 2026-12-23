@@ -605,6 +605,19 @@ class BatchIntegration(unittest.TestCase):
         self.assertTrue(os.path.isfile("tests/tmp/a.flac"))
         self.assertTrue(os.path.isfile("tests/tmp/a (1).flac"))
 
+    def test_error_before_conversion(self):
+        """Errors when starting a conversion don't block the queue."""
+        source = "tests/test data/audio/a.wav"
+        with open("tests/tmp/file", "w"):
+            pass
+        # a folder can't be created inside of a file
+        launch(["-b", source, "-f", "flac", "-o", "tests/tmp/file/out"])
+        self.assertTrue(cli_convert[0].conversions.done[0].error)
+        # invalid pattern
+        launch(["-b", source, "-f", "flac", "-o", "tests/tmp", "-p", "{title"])
+        self.assertTrue(cli_convert[0].conversions.done[0].error)
+        self.assertEqual(os.listdir("tests/tmp"), ["file"])
+
     def test_wont_fail_with_recursion_error(self):
         # converting and skipping files won't cause a super long recursion chain,
         # like it used to https://bugs.launchpad.net/soundconverter/+bug/1952551
