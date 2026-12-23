@@ -21,6 +21,7 @@
 
 import os
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import GLib, Gtk
 
@@ -30,13 +31,16 @@ from soundconverter.interface.gladewindow import GladeWindow
 from soundconverter.interface.mainloop import gtk_iteration, gtk_sleep
 from soundconverter.interface.preferences import PreferencesDialog
 from soundconverter.interface.theme import theme_switcher
-from soundconverter.util.error import set_error_handler
+from soundconverter.util.error import set_error_handler, show_error
 from soundconverter.util.fileoperations import filename_to_uri
 from soundconverter.util.formatting import format_time
 from soundconverter.util.logger import logger
 from soundconverter.util.namegenerator import TargetNameGenerator, filepattern
 from soundconverter.util.settings import settings
 from soundconverter.util.taskqueue import TaskQueue
+
+# how many failed conversions are listed in the error dialog
+MAX_SHOWN_ERRORS = 10
 
 
 class SoundConverterWindow(GladeWindow):
@@ -229,9 +233,10 @@ class SoundConverterWindow(GladeWindow):
             self.filelist.remove(i)
             model, paths = self.filelist_selection.get_selected_rows()
         # re-assign row numbers
-        files = self.filelist.get_files()
-        for i, sound_file in enumerate(files):
-            sound_file.filelist_row = i
+        # (of the unsorted model, because that's what set_row_progress uses)
+        for i, row in enumerate(self.filelist.model):
+            row[1].filelist_row = i
+        self.filelist.progress_cache = {}
         self.set_sensitive()
 
     def on_clearlist_activate(self, *args):
@@ -411,13 +416,30 @@ class SoundConverterWindow(GladeWindow):
         """Should be called when all conversions are completed."""
         total_time = self.converter_queue.get_duration()
         msg = _("Conversion done in %s") % format_time(total_time)
-        error_count = len([task for task in self.converter_queue.done if task.error])
-        if error_count > 0:
-            msg += f", {error_count} error(s)"
+        failed = [task for task in self.converter_queue.done if task.error]
+        if failed:
+            msg += f", {len(failed)} error(s)"
 
         logger.info(msg)
 
         self.conversion_ended(msg)
+
+        if failed:
+            # a single dialog for all of them, and not while others are converted
+            lines = [
+                f"{task.sound_file.filename_for_display}: {task.error}"
+                for task in failed[:MAX_SHOWN_ERRORS]
+            ]
+            if len(failed) > MAX_SHOWN_ERRORS:
+                lines.append("…")
+            show_error(
+                ngettext(
+                    "One file could not be converted!",
+                    "{} files could not be converted!",
+                    len(failed),
+                ).format(len(failed)),
+                "\n".join(lines),
+            )
 
     def conversion_ended(self, msg=None):
         """Reset the window.
@@ -493,8 +515,8 @@ class ErrorDialog:
         self.secondary = builder.get_object("secondary_error_label")
 
     def show_error(self, primary, secondary=None):
-        self.primary.set_markup(str(primary))
-        self.secondary.set_markup(str(secondary) if secondary else "")
+        self.primary.set_markup(GLib.markup_escape_text(str(primary)))
+        self.secondary.set_markup(GLib.markup_escape_text(str(secondary or "")))
         if secondary:
             logger.error(f"{primary}: {secondary}")
         else:

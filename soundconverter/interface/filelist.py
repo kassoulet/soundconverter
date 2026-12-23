@@ -183,6 +183,9 @@ class FileList:
 
         if len(files) == 0:
             show_error("No files found!", "")
+            self.window.set_status()
+            self.window.progressbarstatus.hide()
+            return
 
         # Normalize %28/%29 to plain parentheses for consistent handling
         # between urllib (%28) and Gio (plain) – the NTFS bug for

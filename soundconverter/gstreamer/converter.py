@@ -25,7 +25,6 @@ import os
 from gi.repository import Gio, GLib, Gst
 
 from soundconverter.plugins.gstlameinfomux import register_element
-from soundconverter.util.error import show_error
 from soundconverter.util.fileoperations import (
     beautify_uri,
     filename_to_uri,
@@ -425,11 +424,9 @@ class Converter(Task):
                 logger.info(f"overwriting '{beautify_uri(newname)}'")
             vfs_rename(self.temporary_filename, newname, overwrite)
         except Exception as error:
-            self.error = str(error)
-            logger.error(
+            self._on_error(
                 f"could not rename '{beautify_uri(self.temporary_filename)}' to '{beautify_uri(newname)}': {error!s}",
             )
-            self.done()
             return
 
         assert vfs_exists(newname)
@@ -567,7 +564,7 @@ class Converter(Task):
         The TaskQueue is interested in reading the error.
         """
         self.error = error
-        show_error(error, beautify_uri(self.sound_file.uri))
+        logger.error(f"{error}: {beautify_uri(self.sound_file.uri)}")
         self._stop_pipeline()
         self.done()
 

@@ -605,6 +605,12 @@ class BatchIntegration(unittest.TestCase):
         self.assertTrue(os.path.isfile("tests/tmp/a.flac"))
         self.assertTrue(os.path.isfile("tests/tmp/a (1).flac"))
 
+        # no temporary file is left if the target can't be replaced
+        os.makedirs("tests/tmp/skip")
+        with self.assertRaises(SystemExit):
+            launch(["-b", *inputs, "-f", "mp3", "-o", "tests/tmp/skip", "-e", "skip"])
+        self.assertEqual(os.listdir("tests/tmp/skip"), ["a.mp3"])
+
     def test_error_before_conversion(self):
         """Errors when starting a conversion don't block the queue."""
         source = "tests/test data/audio/a.wav"

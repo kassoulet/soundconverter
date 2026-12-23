@@ -33,7 +33,7 @@ from util import launch, reset_settings
 from soundconverter.gstreamer.converter import available_elements
 from soundconverter.interface.mainloop import gtk_iteration
 from soundconverter.interface.preferences import encoders
-from soundconverter.interface.ui import win
+from soundconverter.interface.ui import ErrorDialog, win
 from soundconverter.util.fileoperations import filename_to_uri
 from soundconverter.util.formats import get_quality
 from soundconverter.util.settings import get_gio_settings, settings
@@ -572,6 +572,47 @@ class GUIIntegration(unittest.TestCase):
             size_5 = os.path.getsize(path_5)
             size_0 = os.path.getsize(path_0)
             self.assertLess(size_0, size_5)
+
+    @patch("soundconverter.interface.ui.ErrorDialog.show_error")
+    def test_single_error_dialog(self, show_error):
+        with open("tests/tmp/file", "w"):
+            pass
+        launch(["tests/test data/audio/"])
+        window = win[0]
+        window.prefs.change_mime_type("audio/x-flac")
+        # a folder can't be created inside of a file
+        folder = filename_to_uri("tests/tmp/file/out")
+        get_gio_settings().set_string("selected-folder", folder)
+        window.on_convert_button_clicked()
+        self._wait_for_conversion_to_finish(window)
+
+        show_error.assert_called_once()
+        self.assertIn("3", show_error.call_args[0][0])
+        self.assertIn("a.wav", show_error.call_args[0][1])
+
+    def test_error_dialog_escapes_markup(self):
+        launch()
+        dialog = ErrorDialog(win[0].builder)
+        with patch.object(dialog, "dialog"):
+            dialog.show_error("a < b", "/Rock & Roll/a.wav")
+        self.assertEqual(dialog.primary.get_text(), "a < b")
+        self.assertEqual(dialog.secondary.get_text(), "/Rock & Roll/a.wav")
+
+    def test_rows_after_remove(self):
+        launch(
+            [
+                "tests/test data/audio/strângë chàrs фズ.wav",
+                "tests/test data/audio/b/c.mp3",
+                "tests/test data/audio/a.wav",
+            ]
+        )
+        window = win[0]
+        window.filelist_selection.select_path(0)
+        window.on_remove_activate()
+        self.assertEqual(len(window.filelist.model), 2)
+        for sound_file in window.filelist.get_files():
+            row = window.filelist.model[sound_file.filelist_row]
+            self.assertIs(row[1], sound_file)
 
     def test_ignores_example_name_errors(self):
         # https://bugs.launchpad.net/soundconverter/+bug/1934517
