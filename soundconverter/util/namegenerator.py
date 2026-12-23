@@ -184,6 +184,11 @@ class TargetNameGenerator:
         self.basename_pattern = get_basename_pattern()
         self.suffix = get_file_extension(self.output_mime_type)
 
+        # Files of the running conversion, which should never be overwritten:
+        # URIs of all the originals, and ids (or URIs) of the finished results.
+        self.sources = set()
+        self.results = set()
+
         # Enforcing such rules helps to avoid undefined and untested
         # behaviour of functions and to reduce their complexity.
         if not self.same_folder_as_input and not is_uri(self.selected_folder):

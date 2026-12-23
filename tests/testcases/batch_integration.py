@@ -583,6 +583,28 @@ class BatchIntegration(unittest.TestCase):
             duration = self.discover("tests/tmp/a.wav").duration
             self.assertAlmostEqual(duration, 1, delta=0.01)
 
+    def test_overwrite_same_target(self):
+        """Files of the same conversion don't overwrite each other."""
+        source = "tests/test data/audio/a.wav"
+        launch(["-b", source, "-f", "flac", "-o", "tests/tmp"])
+        shutil.copy(source, "tests/tmp/a.wav")
+        inputs = ["tests/tmp/a.wav", "tests/tmp/a.flac"]
+
+        # an unrelated file is still overwritten
+        os.makedirs("tests/tmp/out")
+        with open("tests/tmp/out/a.mp3", "w") as file:
+            file.write("old")
+        launch(["-b", *inputs, "-f", "mp3", "-o", "tests/tmp/out", "-e", "overwrite"])
+        self.assertCountEqual(os.listdir("tests/tmp/out"), ["a.mp3", "a (1).mp3"])
+        for name in os.listdir("tests/tmp/out"):
+            duration = self.discover(f"tests/tmp/out/{name}").duration
+            self.assertAlmostEqual(duration, 1, delta=0.15)
+
+        # a.wav doesn't overwrite the other original with its result
+        launch(["-b", *inputs, "-f", "flac", "-o", "tests/tmp", "-e", "overwrite"])
+        self.assertTrue(os.path.isfile("tests/tmp/a.flac"))
+        self.assertTrue(os.path.isfile("tests/tmp/a (1).flac"))
+
     def test_wont_fail_with_recursion_error(self):
         # converting and skipping files won't cause a super long recursion chain,
         # like it used to https://bugs.launchpad.net/soundconverter/+bug/1952551

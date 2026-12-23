@@ -29,8 +29,10 @@ from soundconverter.plugins.gstlameinfomux import register_element
 from soundconverter.util.error import show_error
 from soundconverter.util.fileoperations import (
     beautify_uri,
+    filename_to_uri,
     vfs_encode_filename,
     vfs_exists,
+    vfs_file_id,
     vfs_is_same_file,
     vfs_rename,
     vfs_unlink,
@@ -235,6 +237,8 @@ class Converter(Task):
         self.newname = None
         self.existing_behaviour = Converter.INCREMENT
         self.name_generator = name_generator
+        if name_generator is not None:
+            name_generator.sources.add(filename_to_uri(sound_file.uri))
 
         # All relevant gio settings have to be copied and remembered, so that
         # they don't suddenly change during the conversion
@@ -345,6 +349,14 @@ class Converter(Task):
 
         self.pipeline.set_state(Gst.State.PLAYING)
 
+    def _belongs_to_other_task(self, uri):
+        """Check if the file is the source or the result of another task."""
+        if (vfs_file_id(uri) or uri) in self.name_generator.results:
+            return True
+        uri = filename_to_uri(uri)
+        is_own_source = uri == filename_to_uri(self.sound_file.uri)
+        return not is_own_source and uri in self.name_generator.sources
+
     def _conversion_done(self):
         """Should be called when the EOS message arrived or on error.
 
@@ -388,7 +400,16 @@ class Converter(Task):
             space = "_"
 
         exists = vfs_exists(newname)
-        if self.existing_behaviour == Converter.INCREMENT and exists:
+        overwrite = self.existing_behaviour == Converter.OVERWRITE and exists
+        if overwrite and self._belongs_to_other_task(newname):
+            logger.warning(
+                f"not overwriting '{beautify_uri(newname)}', "
+                "it is used by another file of this conversion",
+            )
+            overwrite = False
+
+        increment = self.existing_behaviour != Converter.SKIP and not overwrite
+        if increment and exists:
             # If the file already exists, increment the filename so that
             # nothing gets overwritten.
             path = path + space + "(%d)" + extension
@@ -397,7 +418,6 @@ class Converter(Task):
                 newname = path % i
                 i += 1
 
-        overwrite = self.existing_behaviour == Converter.OVERWRITE and exists
         # the original is gone once it has been overwritten with the result
         original_replaced = overwrite and vfs_is_same_file(input_uri, newname)
 
@@ -414,6 +434,7 @@ class Converter(Task):
             return
 
         assert vfs_exists(newname)
+        self.name_generator.results.add(vfs_file_id(newname) or newname)
 
         logger.info(
             f"converted '{beautify_uri(input_uri)}' to '{beautify_uri(newname)}'",
