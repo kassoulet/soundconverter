@@ -23,6 +23,7 @@
 
 import os
 import shutil
+import struct
 import time
 import unittest
 from unittest.mock import patch
@@ -42,6 +43,18 @@ original_available_elements = available_elements.copy()
 
 
 cwd = os.getcwd()
+
+
+def write_aiff(path):
+    """Write one second of 16 bit mono silence at 44100 Hz."""
+    frames = 44100
+    # 44100 as an 80 bit float
+    rate = struct.pack(">HQ", 16383 + 15, frames << 48)
+    comm = struct.pack(">4sIhIh", b"COMM", 18, 1, frames, 16) + rate
+    ssnd = struct.pack(">4sIII", b"SSND", frames * 2 + 8, 0, 0) + bytes(frames * 2)
+    with open(path, "wb") as file:
+        file.write(struct.pack(">4sI4s", b"FORM", 4 + len(comm + ssnd), b"AIFF"))
+        file.write(comm + ssnd)
 
 
 class BatchIntegration(unittest.TestCase):
@@ -530,6 +543,32 @@ class BatchIntegration(unittest.TestCase):
         self.assertTrue(os.path.isfile("tests/tmp/no tags/no-tags.m4a"))
         self.assertTrue(os.path.isfile("tests/tmp/no tags/no-tags (1).m4a"))
         self.assertTrue(os.path.isfile("tests/tmp/no tags/no-tags (2).m4a"))
+
+    def test_decode_formats(self):
+        """Convert to each format, and then use the result as input."""
+        for extension in ["flac", "ogg", "mp3", "opus", "m4a", "wav"]:
+            with self.subTest(extension):
+                source = "tests/test data/audio/a.wav"
+                encoded = f"tests/tmp/{extension}/a.{extension}"
+                decoded = f"tests/tmp/{extension}/decoded/a.flac"
+                launch(["-b", source, "-o", os.path.dirname(encoded), "-f", extension])
+                launch(["-b", encoded, "-o", os.path.dirname(decoded), "-f", "flac"])
+                self.assertTrue(os.path.isfile(decoded))
+                duration = self.discover(decoded).duration
+                self.assertAlmostEqual(duration, 1, delta=0.15)
+
+    def test_aiff(self):
+        """AIFF files used to randomly never finish (lp:2193865)."""
+        os.makedirs("tests/tmp/aiff")
+        for i in range(8):
+            write_aiff(f"tests/tmp/aiff/{i}.aif")
+
+        launch(["-b", "tests/tmp/aiff", "-r", "-o", "tests/tmp/out", "-f", "flac"])
+
+        for i in range(8):
+            path = f"tests/tmp/out/aiff/{i}.flac"
+            self.assertTrue(os.path.isfile(path))
+            self.assertAlmostEqual(self.discover(path).duration, 1, delta=0.01)
 
     def test_wont_fail_with_recursion_error(self):
         # converting and skipping files won't cause a super long recursion chain,

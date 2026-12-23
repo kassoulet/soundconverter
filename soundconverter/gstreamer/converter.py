@@ -487,8 +487,10 @@ class Converter(Task):
 
         # construct a pipeline for conversion
         # Add default decoding step that remains the same for all formats.
+        # Don't use decodebin: it starts aiffparse before linking it, so AIFF
+        # files randomly never finish (lp:2193865).
         command = [
-            f'{GSTREAMER_SOURCE} location="{vfs_encode_filename(self.sound_file.uri)}" name=src ! decodebin name=decoder',
+            f'{GSTREAMER_SOURCE} location="{vfs_encode_filename(self.sound_file.uri)}" name=src ! decodebin3 name=decoder',
             "audiorate ! audioconvert ! audioresample",
         ]
 
