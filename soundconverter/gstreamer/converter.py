@@ -420,7 +420,14 @@ class Converter(Task):
             # Copy file permissions
             source = Gio.file_parse_name(self.sound_file.uri)
             destination = Gio.file_parse_name(newname)
-            source.copy_attributes(destination, Gio.FileCopyFlags.ALL_METADATA)
+            info = source.query_info(
+                Gio.FILE_ATTRIBUTE_UNIX_MODE,
+                Gio.FileQueryInfoFlags.NONE,
+                None,
+            )
+            destination.set_attributes_from_info(
+                info, Gio.FileQueryInfoFlags.NONE, None
+            )
         except Exception as error:
             logger.error(
                 f"Could not set some attributes of the target '{beautify_uri(newname)}': {error!s}",
