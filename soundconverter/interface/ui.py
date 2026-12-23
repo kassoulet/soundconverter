@@ -317,8 +317,8 @@ class SoundConverterWindow(GladeWindow):
             # remainign duration
             remaining = converter_queue.get_remaining()
             if remaining is not None:
-                seconds = max(remaining % 60, 1)
-                minutes = remaining / 60
+                seconds = max(int(remaining % 60), 1)
+                minutes = int(remaining / 60)
                 remaining = _(f"{minutes}:{seconds:02d} left")
                 self.progressbar.set_text(remaining)
                 self.progressbar.set_show_text(True)
