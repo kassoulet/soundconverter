@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from gi.repository import Gio
+from gi.repository import Gio, GLib
 
 from soundconverter.interface.mainloop import gtk_iteration
 from soundconverter.util.logger import logger
@@ -105,7 +105,29 @@ def vfs_unlink(filename):
     return gfile.delete(None)
 
 
-def vfs_rename(original, newname):
+def vfs_file_id(uri):
+    """Get a string that identifies a file, however its path is written.
+
+    Returns None if the file doesn't exist or the backend has no such thing.
+    """
+    try:
+        info = Gio.file_parse_name(uri).query_info(
+            Gio.FILE_ATTRIBUTE_ID_FILE, Gio.FileQueryInfoFlags.NONE, None
+        )
+    except GLib.Error:
+        return None
+    return info.get_attribute_string(Gio.FILE_ATTRIBUTE_ID_FILE)
+
+
+def vfs_is_same_file(uri_a, uri_b):
+    """Check if both URIs lead to the same file."""
+    if Gio.file_parse_name(uri_a).equal(Gio.file_parse_name(uri_b)):
+        return True
+    file_id = vfs_file_id(uri_a)
+    return file_id is not None and file_id == vfs_file_id(uri_b)
+
+
+def vfs_rename(original, newname, overwrite=False):
     """Rename a gnomevfs file."""
     gforiginal = Gio.file_parse_name(original)
     gfnew = Gio.file_parse_name(newname)
@@ -113,7 +135,8 @@ def vfs_rename(original, newname):
         fgnew_uri = gfnew.get_parent().get_uri()
         logger.debug(f"Creating folder: '{fgnew_uri}'")
         Gio.File.make_directory_with_parents(gfnew.get_parent(), None)
-    gforiginal.move(gfnew, Gio.FileCopyFlags.NONE, None, None, None)
+    flags = Gio.FileCopyFlags.OVERWRITE if overwrite else Gio.FileCopyFlags.NONE
+    gforiginal.move(gfnew, flags, None, None, None)
 
 
 def vfs_exists(filename):

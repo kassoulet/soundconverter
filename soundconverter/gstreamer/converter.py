@@ -31,6 +31,7 @@ from soundconverter.util.fileoperations import (
     beautify_uri,
     vfs_encode_filename,
     vfs_exists,
+    vfs_is_same_file,
     vfs_rename,
     vfs_unlink,
 )
@@ -396,11 +397,14 @@ class Converter(Task):
                 newname = path % i
                 i += 1
 
+        overwrite = self.existing_behaviour == Converter.OVERWRITE and exists
+        # the original is gone once it has been overwritten with the result
+        original_replaced = overwrite and vfs_is_same_file(input_uri, newname)
+
         try:
-            if self.existing_behaviour == Converter.OVERWRITE and exists:
+            if overwrite:
                 logger.info(f"overwriting '{beautify_uri(newname)}'")
-                vfs_unlink(newname)
-            vfs_rename(self.temporary_filename, newname)
+            vfs_rename(self.temporary_filename, newname, overwrite)
         except Exception as error:
             self.error = str(error)
             logger.error(
@@ -450,7 +454,7 @@ class Converter(Task):
                 f"Could not set modification time of the target '{beautify_uri(newname)}': {error!s}",
             )
 
-        if self.delete_original and not self.error:
+        if self.delete_original and not self.error and not original_replaced:
             logger.info(f"deleting: '{self.sound_file.uri}'")
             try:
                 vfs_unlink(self.sound_file.uri)

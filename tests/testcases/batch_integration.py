@@ -570,6 +570,19 @@ class BatchIntegration(unittest.TestCase):
             self.assertTrue(os.path.isfile(path))
             self.assertAlmostEqual(self.discover(path).duration, 1, delta=0.01)
 
+    def test_overwrite_and_delete_same_file(self):
+        """The result must not be deleted when it replaced the original."""
+        os.symlink(".", "tests/tmp/link")
+        for output in ["tests/tmp", "tests/tmp/link"]:
+            shutil.copy("tests/test data/audio/a.wav", "tests/tmp/a.wav")
+            launch(
+                ["-b", "tests/tmp/a.wav", "-f", "wav", "-o", output]
+                + ["-e", "overwrite", "-D"]
+            )
+            self.assertTrue(os.path.isfile("tests/tmp/a.wav"))
+            duration = self.discover("tests/tmp/a.wav").duration
+            self.assertAlmostEqual(duration, 1, delta=0.01)
+
     def test_wont_fail_with_recursion_error(self):
         # converting and skipping files won't cause a super long recursion chain,
         # like it used to https://bugs.launchpad.net/soundconverter/+bug/1952551
