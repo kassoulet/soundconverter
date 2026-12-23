@@ -268,7 +268,8 @@ class FileList:
                 self.window.progressbarstatus.set_text(
                     f"{completed}/{len(files)}",
                 )
-            gtk_iteration()
+            # wait for the next message of a discoverer
+            gtk_iteration(True)
         logger.info(
             f"Discovered {len(files)} audiofiles in {round(self.discoverers.get_duration(), 1)} s",
         )

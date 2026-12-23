@@ -55,35 +55,41 @@ def beautify_uri(uri):
     return path
 
 
-def vfs_walk(uri):
+def vfs_walk(uri, parents=()):
     """Similar to os.path.walk, but with Gio.
 
     uri -- the base folder uri.
+    parents -- ids of the folders that are being walked, to detect symlink loops
     return a list of uri.
     """
     filelist = []
 
     try:
+        folder_id = vfs_file_id(uri)
+        if folder_id is not None:
+            if folder_id in parents:
+                logger.debug(f"not following recursive link: '{uri}'")
+                return filelist
+            parents = (*parents, folder_id)
+
+        # Only ask for what is needed, others may require to read each file.
+        # Symlinks are followed.
         dirlist = Gio.file_parse_name(uri).enumerate_children(
-            "*",
-            Gio.FileMonitorFlags.NONE,
+            f"{Gio.FILE_ATTRIBUTE_STANDARD_NAME},{Gio.FILE_ATTRIBUTE_STANDARD_TYPE}",
+            Gio.FileQueryInfoFlags.NONE,
             None,
         )
 
         for file_info in dirlist:
-            info = dirlist.get_child(file_info).query_file_type(
-                Gio.FileMonitorFlags.NONE,
-                None,
-            )
+            file_type = file_info.get_file_type()
+            child_uri = dirlist.get_child(file_info).get_uri()
 
-            uri = dirlist.get_child(file_info).get_uri()
-
-            if info == Gio.FileType.DIRECTORY:
-                filelist.extend(vfs_walk(uri))
+            if file_type == Gio.FileType.DIRECTORY:
+                filelist.extend(vfs_walk(child_uri, parents))
                 gtk_iteration()
 
-            if info == Gio.FileType.REGULAR:
-                filelist.append(str(uri))
+            if file_type == Gio.FileType.REGULAR:
+                filelist.append(child_uri)
 
     except Exception as e:
         # this is impossible to write unittests for, because this only happens
