@@ -21,13 +21,23 @@
 
 # logging & debugging
 
+import copy
 import logging
+import re
 
 from soundconverter.util.settings import settings
+
+# all of them except tabs and newlines
+CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
 class Formatter(logging.Formatter):
     def format(self, record):
+        # file names and tags may contain control characters for the terminal
+        record = copy.copy(record)
+        record.msg = CONTROL_CHARACTERS.sub("\ufffd", record.getMessage())
+        record.args = None
+
         if record.levelno == logging.INFO and not settings["debug"]:
             # if not launched with --debug, then don't print "INFO:"
             self._style._fmt = "%(msg)s"  # noqa

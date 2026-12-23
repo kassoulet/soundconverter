@@ -19,9 +19,11 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307
 # USA
 
+import logging
 import unittest
 
 from soundconverter.util.fileoperations import is_uri, split_uri
+from soundconverter.util.logger import Formatter
 
 
 class Fileoperations(unittest.TestCase):
@@ -63,6 +65,14 @@ class Fileoperations(unittest.TestCase):
         self.assertFalse(is_uri("file:/three"))
         self.assertFalse(is_uri("://foo@bar:1234:/one/two/three"))
         self.assertFalse(is_uri("file://"))
+
+
+class LoggerTest(unittest.TestCase):
+    def test_control_characters(self):
+        record = logging.LogRecord(
+            "", logging.INFO, "", 0, "title: %s\n", ("\x1b[31m\x9bäズ",), None
+        )
+        self.assertEqual(Formatter().format(record), "title: \ufffd[31m\ufffdäズ\n")
 
 
 if __name__ == "__main__":
