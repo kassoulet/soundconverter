@@ -42,6 +42,8 @@ class TaskQueue(GObject.Object):
         self.finished = False
         self.paused = False
         self._timer = Timer()
+        # ids of the GLib sources of tasks that are about to run
+        self._idle_ids = {}
 
         super().__init__()
 
@@ -100,6 +102,9 @@ class TaskQueue(GObject.Object):
     def cancel(self):
         """Stop all tasks."""
         self.finished = True
+        for idle_id in self._idle_ids.values():
+            GLib.source_remove(idle_id)
+        self._idle_ids = {}
         for task in self.running:
             # by calling run it can be resumed, but cancelled tasks will start
             # from the beginning. The proper way would be to call pause and
@@ -159,8 +164,12 @@ class TaskQueue(GObject.Object):
             # - Telling tasks to start the next task via a python callback or event
             # causes the runtime to crash due to recursion with too many tasks.
             # However, idle_add prevents those recursion depth problems
-            GLib.idle_add(task.run)
+            self._idle_ids[task] = GLib.idle_add(self._run_task, task)
             task.timer.start()
+
+    def _run_task(self, task):
+        del self._idle_ids[task]
+        task.run()
 
     def run(self):
         """Run all tasks."""
@@ -275,7 +284,7 @@ class Timer:
             return 0
         if self.pause_time is not None:
             # still being paused
-            pause_duration = time.time() - self.pause_time
+            pause_duration = self.pause_duration + time.time() - self.pause_time
         else:
             pause_duration = self.pause_duration
         if self.finished_time is None:

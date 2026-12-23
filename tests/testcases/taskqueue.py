@@ -22,7 +22,7 @@
 import threading
 import time
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from gi.repository import GLib, Gst
 from util import reset_settings
@@ -459,7 +459,43 @@ class TaskQueueTest(unittest.TestCase):
         self.assertGreater(q.get_duration(), 0.2)
 
 
+class CancelTest(unittest.TestCase):
+    def test_cancel_before_start(self):
+        """Tasks that didn't start yet when canceling should not run."""
+        task = SyncSleepTask()
+        task.run = Mock()
+        queue = TaskQueue()
+        queue.add(task)
+        queue.start_next()
+        queue.cancel()
+        context = GLib.MainContext.default()
+        while context.pending():
+            context.iteration(False)
+        task.run.assert_not_called()
+
+        queue.start_next()
+        while context.pending():
+            context.iteration(False)
+        task.run.assert_called_once()
+
+
 class TestTimer(unittest.TestCase):
+    def test_multiple_pauses(self):
+        timer = Timer()
+        with patch("soundconverter.util.taskqueue.time.time") as now:
+            now.return_value = 0
+            timer.start()
+            for start, end in [(10, 60), (70, 90)]:
+                now.return_value = start
+                timer.pause()
+                now.return_value = end
+                timer.resume()
+            now.return_value = 100
+            self.assertEqual(timer.get_duration(), 30)
+            timer.pause()
+            now.return_value = 200
+            self.assertEqual(timer.get_duration(), 30)
+
     def test(self):
         timer = Timer()
         time.sleep(0.01)
