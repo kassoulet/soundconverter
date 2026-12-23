@@ -1,17 +1,33 @@
+# Run with prek (https://github.com/j178/prek) or pre-commit:
+#   prek install            enable the checks on each commit
+#   prek run --all-files    run them by hand
 repos:
--   repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.13.2
+-   repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
     hooks:
-    -   id: ruff
+    -   id: check-added-large-files
+    -   id: check-ast
+    -   id: check-merge-conflict
+    -   id: check-toml
+    -   id: check-xml
+    -   id: check-yaml
+
+-   repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.13.2  # keep in sync with .github/workflows/ruff.yml
+    hooks:
+    -   id: ruff-check
         args: ["--fix", "soundconverter", "bin/soundconverter.py.in"]
     -   id: ruff-format
         args: ["--check", "soundconverter", "bin/soundconverter.py.in"]
 
 -   repo: local
     hooks:
+    # Needs pytest, the GStreamer bindings and the installed GSettings schema:
+    #   prek run --hook-stage manual pytest-unit --all-files
     -   id: pytest-unit
         name: pytest unit tests
         entry: python3 -m pytest tests/testcases/ -x -q --tb=short
         language: system
         pass_filenames: false
         types: [python]
+        stages: [manual]

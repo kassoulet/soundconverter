@@ -61,8 +61,15 @@ meson test -C builddir
 Before submitting patches or merge requests, please make sure the source code is well formatted and do not trigger lint errors:
 
 ```bash
-ruff format soundconverter bin/soundconverter 
-ruff check  soundconverter bin/soundconverter 
+ruff format soundconverter bin/soundconverter.py.in
+ruff check  soundconverter bin/soundconverter.py.in
+```
+
+These checks can run automatically on each commit with [prek](https://github.com/j178/prek):
+
+```bash
+prek install
+prek run --all-files
 ```
 
 *You can also use the `black` formatter and `pylint` of course.*
