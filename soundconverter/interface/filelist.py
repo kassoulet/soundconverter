@@ -284,6 +284,9 @@ class FileList:
             ".vorbis",
             ".ogg",
             ".wav",
+            ".aif",
+            ".aiff",
+            ".aifc",
         ]
 
         # invalid_files is the number of files that are not
