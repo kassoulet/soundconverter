@@ -163,6 +163,35 @@ class TargetNameGeneratorTestCases(unittest.TestCase):
         self.g = None
         self.s = None
 
+    def test_tags_stay_in_target_folder(self):
+        # the last ones turn into '..' and '../..' without unicode
+        names = ["..", ".", "../../evil", "/etc", "", "\u2025", "\u2025\uff0f\u2025"]
+        patterns = ["{album-artist}/{album}/{title}", "{artist}{album}/{title}"]
+        for name in names:
+            for album_artist in [None, name]:
+                for messy in [True, False]:
+                    for pattern in patterns:
+                        self.g.replace_messy_chars = messy
+                        self.g.create_subfolders = False
+                        self.g.basename_pattern = pattern
+                        self.s.tags = {"artist": name, "album": name, "title": name}
+                        if album_artist is not None:
+                            self.s.tags["album-artist"] = album_artist
+                        uri = self.g.generate_target_uri(self.s)
+                        path = os.path.normpath(beautify_uri(uri))
+                        with self.subTest(uri):
+                            self.assertTrue(uri.startswith("file:///test/"))
+                            self.assertTrue(path.startswith("/test/"), path)
+
+    def test_parent_folder_in_pattern(self):
+        # it is only prevented for tags, users may write it into their pattern
+        self.g.create_subfolders = False
+        for messy in [True, False]:
+            self.g.replace_messy_chars = messy
+            self.g.basename_pattern = "../{title}"
+            uri = self.g.generate_target_uri(self.s)
+            self.assertTrue(uri.startswith("file:///test/../Hi"), uri)
+
     def test_unquote_filename(self):
         self.assertEqual(unquote_filename("file://baz%20qux"), "file://baz qux")
 

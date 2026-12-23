@@ -223,6 +223,23 @@ class TargetNameGenerator:
         return (scheme or "") + "".join([c if c in nice_chars else "_" for c in name])
 
     @staticmethod
+    def _safe_component(name):
+        """Make a single file or folder name safe, without changing the folder.
+
+        Some unicode characters turn into slashes or dots.
+        """
+        if name in (".", ".."):
+            # not hidden in a tag, but part of the pattern
+            return name
+        safe = TargetNameGenerator._unicode_to_ascii(name).replace("/", "-")
+        return TargetNameGenerator._no_dot_folder(TargetNameGenerator.safe_string(safe))
+
+    @staticmethod
+    def _no_dot_folder(name):
+        """Prevent names like '..', which lead to another folder."""
+        return name if name.strip(".") else "_" * len(name)
+
+    @staticmethod
     def safe_uri(parent, child):
         """Replace all unusual characters in child for non-existing folders.
 
@@ -294,9 +311,10 @@ class TargetNameGenerator:
                 # unquote it.
                 # otherwise '%20' becomes '_20' when it should be '_'
                 rest = urllib.parse.unquote(rest)
-                rest = TargetNameGenerator._unicode_to_ascii(rest)
-                rest = TargetNameGenerator.safe_string(rest)
-                safe += rest
+                safe += "/".join(
+                    TargetNameGenerator._safe_component(component)
+                    for component in rest.split("/")
+                )
                 break
 
         if parent:
@@ -362,13 +380,13 @@ class TargetNameGenerator:
             mapping[key] = tags[key]
             if isinstance(mapping[key], str):
                 # take care of tags containing slashes
-                mapping[key] = mapping[key].replace("/", "-")
+                mapping[key] = self._no_dot_folder(mapping[key].replace("/", "-"))
                 if key.endswith("-number"):
                     mapping[key] = int(mapping[key])
 
         # when artist set & album-artist not, use artist for album-artist
         if "artist" in tags and "album-artist" not in tags:
-            mapping["album-artist"] = tags["artist"]
+            mapping["album-artist"] = mapping["artist"]
 
         # add timestamp to substitution dict -- this could be split into more
         # entries for more fine-grained control over the string by the user...
@@ -467,9 +485,8 @@ class TargetNameGenerator:
         # child should be quoted to form a proper URI together with parent
         child = urllib.parse.quote(child)
 
-        if child.startswith("/"):
-            # os.path.join will omit parent_uri otherwise
-            child = child[1:]
+        # os.path.join will omit parent_uri otherwise
+        child = child.lstrip("/")
 
         # subfolder and basename need to be cleaned
         if self.replace_messy_chars:
