@@ -548,7 +548,9 @@ class Converter(Task):
         message : Gst.Message
         """
         if message.type == Gst.MessageType.ERROR:
-            error, __ = message.parse_error()
+            error, debug = message.parse_error()
+            if debug:
+                logger.error(f"GStreamer debug: {debug}")
             self._on_error(error)
         elif message.type == Gst.MessageType.EOS:
             # Conversion done
