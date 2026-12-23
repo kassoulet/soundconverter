@@ -50,6 +50,8 @@ def batch_main(files):
     # works like a pointer, so that it can be accessed in tests,
     # just like in ui.py
     cli_convert[0] = CLIConvert(files)
+    if cli_convert[0].num_errors > 0:
+        exit(1)
 
 
 def use_memory_gsettings(options):
@@ -108,7 +110,9 @@ def use_memory_gsettings(options):
 
         quality_setting = options.get("quality")
         if quality_setting is None:
-            quality_setting = get_default_quality(mime_type)
+            quality_setting = get_default_quality(
+                mime_type, gio_settings.get_string("mp3-mode")
+            )
 
         setting_name = get_quality_setting_name()
         # here is the very long and incredible way to set a variable as gio
@@ -229,12 +233,17 @@ def validate_args(options):
                     logger.error("opus bitrate should be between 6 and 510")
                     return False
 
+    jobs = options.get("forced-jobs")
+    if jobs is not None and jobs < 1:
+        logger.error("the number of jobs should be at least 1")
+        return False
+
     resample = options.get("output-resample", None)
 
-    if resample and resample not in rates:
+    if resample is not None and resample not in rates:
         logger.error(
             "Possible values for -R or --output-resample option are {rates}".format(
-                rates=", ".join([str(item for item in rates)]),
+                rates=", ".join([str(item) for item in rates]),
             ),
         )
         return False
@@ -346,6 +355,7 @@ class CLIConvert:
 
         self.started_tasks = 0
         self.num_conversions = 0
+        self.num_errors = 0
 
         sound_files = file_checker.get_sound_files()
         for sound_file in sound_files:
@@ -366,14 +376,17 @@ class CLIConvert:
             logger.info("no audio files for conversion found…")
             exit(2)
 
-        logger.info(f"starting conversion of {len(sound_files)} files…")
+        logger.info(f"starting conversion of {self.num_conversions} files…")
         self.conversions = conversions
 
         def finished(_=None):
             total_time = conversions.get_duration()
-            logger.info(
-                f"converted {len(sound_files)} files in {format_time(total_time)}",
-            )
+            converted = len([task for task in conversions.done if task.output_uri])
+            self.num_errors = len([task for task in conversions.done if task.error])
+            msg = f"converted {converted} files in {format_time(total_time)}"
+            if self.num_errors > 0:
+                msg += f", {self.num_errors} error(s)"
+            logger.info(msg)
 
         conversions.connect("done", finished)
 

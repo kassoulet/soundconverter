@@ -611,12 +611,30 @@ class BatchIntegration(unittest.TestCase):
         with open("tests/tmp/file", "w"):
             pass
         # a folder can't be created inside of a file
-        launch(["-b", source, "-f", "flac", "-o", "tests/tmp/file/out"])
+        with self.assertRaises(SystemExit) as context:
+            launch(["-b", source, "-f", "flac", "-o", "tests/tmp/file/out"])
+        self.assertEqual(context.exception.code, 1)
         self.assertTrue(cli_convert[0].conversions.done[0].error)
         # invalid pattern
-        launch(["-b", source, "-f", "flac", "-o", "tests/tmp", "-p", "{title"])
+        with self.assertRaises(SystemExit) as context:
+            launch(["-b", source, "-f", "flac", "-o", "tests/tmp", "-p", "{title"])
+        self.assertEqual(context.exception.code, 1)
         self.assertTrue(cli_convert[0].conversions.done[0].error)
         self.assertEqual(os.listdir("tests/tmp"), ["file"])
+
+    def test_invalid_arguments(self):
+        base = ["-b", "tests/test data/audio/a.wav", "-o", "tests/tmp"]
+        for args in [["-f", "foo"], ["-f", "mp3", "-j", "0"], ["-f", "mp3", "-R", "1"]]:
+            with self.subTest(args), self.assertRaises(SystemExit) as context:
+                launch(base + args)
+            self.assertEqual(context.exception.code, 2)
+
+    def test_default_cbr_quality(self):
+        launch(
+            ["-b", "tests/test data/audio/a.wav", "-o", "tests/tmp"]
+            + ["-f", "mp3", "-m", "cbr"]
+        )
+        self.assertEqual(get_gio_settings().get_int("mp3-cbr-quality"), 320)
 
     def test_wont_fail_with_recursion_error(self):
         # converting and skipping files won't cause a super long recursion chain,

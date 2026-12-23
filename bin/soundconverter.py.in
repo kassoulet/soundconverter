@@ -304,7 +304,7 @@ else:
 
     # first check if the cli is used correctly
     if not validate_args(options):
-        raise SystemExit
+        sys.exit(2)
 
     # then store them in the gio settings
     use_memory_gsettings(options)
