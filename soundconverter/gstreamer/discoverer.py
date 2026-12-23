@@ -22,12 +22,18 @@
 from fnmatch import fnmatch
 from threading import Thread
 
-from gi.repository import GObject, Gst, GstPbutils
+from gi.repository import GLib, GObject, Gst, GstPbutils
 
 from soundconverter.util.formats import filename_denylist
 from soundconverter.util.logger import logger
 from soundconverter.util.settings import get_num_jobs
 from soundconverter.util.task import Task
+
+# GstPbutils.Discoverer randomly fails on valid AIFF files (lp:2193865), with
+# either a generic stream error or a timeout. Trying again is enough.
+DISCOVER_ATTEMPTS = 3
+# All attempts but the last one use this instead of the default 15 seconds.
+RETRY_TIMEOUT = 3 * Gst.SECOND
 
 type_getters = {
     GObject.TYPE_STRING: "get_string",
@@ -69,6 +75,35 @@ def is_denylisted(sound_file):
         if fnmatch(sound_file.uri, file_pattern):
             return file_pattern
     return False
+
+
+def discover_uri(uri):
+    """Get the GstPbutils.DiscovererInfo of a file, retrying random failures."""
+    for attempt in range(1, DISCOVER_ATTEMPTS + 1):
+        is_last = attempt == DISCOVER_ATTEMPTS
+        discoverer = GstPbutils.Discoverer()
+        if not is_last:
+            discoverer.set_property("timeout", RETRY_TIMEOUT)
+
+        try:
+            info = discoverer.discover_uri(uri)
+        except GLib.Error as error:
+            # files that are not media files fail with other error codes
+            if is_last or not error.matches(
+                Gst.StreamError.quark(), Gst.StreamError.FAILED
+            ):
+                raise
+        else:
+            if (
+                is_last
+                or info is None
+                or info.get_result() != GstPbutils.DiscovererResult.TIMEOUT
+            ):
+                return info
+
+        logger.debug(f"discovery failed, trying again: '{uri}'")
+
+    return None
 
 
 class DiscovererThread(Thread):
@@ -116,8 +151,7 @@ class DiscovererThread(Thread):
             return
 
         try:
-            discoverer = GstPbutils.Discoverer()
-            info = discoverer.discover_uri(sound_file.uri)
+            info = discover_uri(sound_file.uri)
             if info is None:
                 logger.info(f"Non-readable file: '{sound_file.filename_for_display}'")
                 # Non-supported file

@@ -22,13 +22,14 @@
 import os
 import time
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from gi.repository import GLib
+from gi.repository import GLib, Gst, GstPbutils
 
 from soundconverter.gstreamer.discoverer import (
     Discoverer,
     add_discoverers,
+    discover_uri,
     is_denylisted,
 )
 from soundconverter.interface.mainloop import gtk_iteration
@@ -189,6 +190,46 @@ class DiscovererTest(unittest.TestCase):
             # self.assertEqual(len(sound_file.tags), 0)  # Commented out due to GStreamer behavior
 
         self.assertEqual(is_denylisted(discoverer.sound_files[1]), "*.iso")
+
+
+class DiscoverRetryTest(unittest.TestCase):
+    """Valid AIFF files randomly fail to be discovered (lp:2193865)."""
+
+    def discover(self, *results):
+        """Run discover_uri with fake results, return (info, attempts)."""
+        with patch(
+            "soundconverter.gstreamer.discoverer.GstPbutils.Discoverer"
+        ) as discoverer:
+            mock = discoverer.return_value.discover_uri
+            mock.side_effect = results
+            try:
+                return discover_uri("file:///a.aif"), mock.call_count
+            except GLib.Error as error:
+                return error, mock.call_count
+
+    def info(self, result):
+        return Mock(get_result=Mock(return_value=result))
+
+    def error(self, code):
+        return GLib.Error.new_literal(Gst.StreamError.quark(), "error", code)
+
+    def test_retries(self):
+        ok = self.info(GstPbutils.DiscovererResult.OK)
+        timeout = self.info(GstPbutils.DiscovererResult.TIMEOUT)
+        failed = self.error(Gst.StreamError.FAILED)
+        self.assertEqual(self.discover(ok), (ok, 1))
+        self.assertEqual(self.discover(failed, ok), (ok, 2))
+        self.assertEqual(self.discover(timeout, failed, ok), (ok, 3))
+
+    def test_gives_up(self):
+        timeout = self.info(GstPbutils.DiscovererResult.TIMEOUT)
+        failed = self.error(Gst.StreamError.FAILED)
+        self.assertEqual(self.discover(timeout, timeout, timeout), (timeout, 3))
+        self.assertEqual(self.discover(failed, failed, failed), (failed, 3))
+
+    def test_not_media(self):
+        error = self.error(Gst.StreamError.TYPE_NOT_FOUND)
+        self.assertEqual(self.discover(error), (error, 1))
 
 
 if __name__ == "__main__":
