@@ -183,6 +183,27 @@ class TargetNameGeneratorTestCases(unittest.TestCase):
                             self.assertTrue(uri.startswith("file:///test/"))
                             self.assertTrue(path.startswith("/test/"), path)
 
+    def test_messy_name_without_ascii(self):
+        self.g.suffix = "ogg"
+        self.g.create_subfolders = False
+        for name, expected in [
+            ("日本", "__.ogg"),
+            ("日本.wav", "__.ogg"),
+            (".hidden.wav", ".hidden.ogg"),
+            ("日本 a.wav", "_a.ogg"),
+        ]:
+            sound_file = SoundFile(filename_to_uri(f"/path/{name}"))
+            uri = self.g.generate_target_uri(sound_file)
+            self.assertEqual(uri, f"file:///test/{expected}")
+
+    def test_count_tags(self):
+        self.g.suffix = "ogg"
+        self.g.create_subfolders = False
+        self.g.basename_pattern = "{track-count:02}-{album-disc-count:02}"
+        # the discoverer stores strings
+        self.s.tags.update({"track-count": "9", "album-disc-count": "12"})
+        self.assertEqual(self.g.generate_target_uri(self.s), "file:///test/09-12.ogg")
+
     def test_parent_folder_in_pattern(self):
         # it is only prevented for tags, users may write it into their pattern
         self.g.create_subfolders = False

@@ -232,6 +232,9 @@ class TargetNameGenerator:
             # not hidden in a tag, but part of the pattern
             return name
         safe = TargetNameGenerator._unicode_to_ascii(name).replace("/", "-")
+        if name and (not safe or (safe[0] == "." and name[0] != ".")):
+            # nothing is left of e.g. a japanese name, which would be a hidden file
+            safe = "_" * len(name.split(".")[0]) + safe
         return TargetNameGenerator._no_dot_folder(TargetNameGenerator.safe_string(safe))
 
     @staticmethod
@@ -381,7 +384,7 @@ class TargetNameGenerator:
             if isinstance(mapping[key], str):
                 # take care of tags containing slashes
                 mapping[key] = self._no_dot_folder(mapping[key].replace("/", "-"))
-                if key.endswith("-number"):
+                if key.endswith(("-number", "-count")):
                     mapping[key] = int(mapping[key])
 
         # when artist set & album-artist not, use artist for album-artist
