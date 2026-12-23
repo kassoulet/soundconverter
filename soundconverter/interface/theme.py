@@ -21,6 +21,8 @@
 
 from gi.repository import Gio, Gtk
 
+INTERFACE_SCHEMA = "org.gnome.desktop.interface"
+
 gtk_settings = None
 gnome_interface_settings = None
 
@@ -71,8 +73,13 @@ def _on_color_scheme_changed(settings_obj, pspec):
 
 def theme_switcher():
     global gtk_settings, gnome_interface_settings
+    # Gio.Settings aborts the whole process if the schema is not installed
+    schema = Gio.SettingsSchemaSource.get_default().lookup(INTERFACE_SCHEMA, True)
+    if schema is None or not schema.has_key("color-scheme"):
+        return
+
     gtk_settings = Gtk.Settings.get_default()
-    gnome_interface_settings = Gio.Settings.new("org.gnome.desktop.interface")
+    gnome_interface_settings = Gio.Settings.new(INTERFACE_SCHEMA)
 
     # Connect signals
     gtk_settings.connect("notify::gtk-theme-name", _on_gtk_theme_name_changed)
