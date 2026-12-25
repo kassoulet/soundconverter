@@ -1,6 +1,6 @@
 project(
   'soundconverter',
-  version: '4.2.2',
+  version: '4.2.0',
   license: 'GPL3+',
   meson_version: '>= 0.62.0',
   default_options: [
