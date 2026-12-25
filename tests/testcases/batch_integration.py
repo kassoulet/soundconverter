@@ -26,6 +26,7 @@ import shutil
 import struct
 import time
 import unittest
+import wave
 from unittest.mock import patch
 
 from util import launch, reset_settings
@@ -121,6 +122,18 @@ class BatchIntegration(unittest.TestCase):
         """Read the bitrate from a file. Only works with constant bitrates."""
         sound_file = self.discover(path)
         return sound_file.info.get_audio_streams()[0].get_bitrate() / 1000
+
+    def test_mp3_channels(self):
+        # surround sound should be converted to stereo, not to mono
+        for channels, expected in ((1, 1), (2, 2), (4, 2), (6, 2)):
+            with self.subTest(channels=channels):
+                path = f"tests/tmp/{channels}.wav"
+                with wave.open(path, "wb") as file:
+                    file.setparams((channels, 2, 44100, 0, "NONE", None))
+                    file.writeframes(os.urandom(2 * channels * 44100))
+                launch(["-b", path, "-o", "tests/tmp/out", "-f", "mp3"])
+                info = self.discover(f"tests/tmp/out/{channels}.mp3").info
+                self.assertEqual(info.get_audio_streams()[0].get_channels(), expected)
 
     def test_vbr(self):
         launch(

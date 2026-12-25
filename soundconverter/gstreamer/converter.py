@@ -143,7 +143,10 @@ def create_mp3_encoder():
     mp3_mode = mode
     mp3_quality = get_gio_settings().get_int(quality[mode])
 
-    cmd = "lamemp3enc encoding-engine-quality=2 "
+    # Prefer stereo, because lamemp3enc prefers mono for files with more than two
+    # channels. Mono files are not changed.
+    cmd = "audio/x-raw,channels=2;audio/x-raw,channels=1 ! "
+    cmd += "lamemp3enc encoding-engine-quality=2 "
 
     if mp3_mode is not None:
         properties = {
