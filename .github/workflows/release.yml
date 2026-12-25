@@ -1,0 +1,121 @@
+name: Release
+
+# Publishing a release on GitHub adds the source tarball to it, and publishes the
+# same version, notes and tarball on Launchpad.
+#
+# It can also be started manually: with a tag to complete a release where
+# something failed (what is already published is kept), or without a tag to only
+# test the build.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing GitHub release. Leave empty to only build.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            meson gettext libglib2.0-dev-bin libgtk-3-bin desktop-file-utils
+
+      - name: Check that the tag matches the version in meson.build
+        run: |
+          version=$(meson introspect --projectinfo meson.build | jq -r .version)
+          echo "version: $version, tag: ${TAG:-none}"
+          if [ -n "$TAG" ] && [ "$TAG" != "$version" ]; then
+            echo "::error::The tag is $TAG, but the version in meson.build is $version"
+            exit 1
+          fi
+          if ! grep -q "version=\"$version\"" data/soundconverter.appdata.xml; then
+            echo "::warning::$version is missing in data/soundconverter.appdata.xml"
+          fi
+
+      - name: Run the tests
+        run: |
+          docker build . --file Containerfile.ubuntu --tag soundconverter-tests
+          docker run --rm soundconverter-tests
+
+      - name: Build the source tarball
+        run: |
+          meson setup builddir
+          meson dist -C builddir --no-tests --formats gztar
+          cat builddir/meson-dist/*.sha256sum
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarball
+          path: builddir/meson-dist/*
+          if-no-files-found: error
+
+  github:
+    needs: build
+    if: github.event_name == 'release' || inputs.tag != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarball
+
+      - name: Add the tarball to the GitHub release
+        run: |
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          if grep -qxF "soundconverter-$TAG.tar.gz" <<< "$assets"; then
+            echo "The release already has a tarball, keeping it."
+          else
+            gh release upload "$TAG" "soundconverter-$TAG.tar.gz"*
+          fi
+
+  launchpad:
+    needs: github
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-24.04
+    # holds the LAUNCHPAD_CREDENTIALS secret
+    environment: launchpad
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install launchpadlib
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-launchpadlib
+
+      - name: Get the tarball and the notes from the GitHub release
+        run: |
+          gh release download "$TAG" --pattern "soundconverter-$TAG.tar.gz"
+          gh release view "$TAG" --json body --jq .body > notes.md
+
+      - name: Publish on Launchpad
+        env:
+          LAUNCHPAD_CREDENTIALS: ${{ secrets.LAUNCHPAD_CREDENTIALS }}
+        run: |
+          python3 .github/scripts/launchpad_release.py publish \
+            "$TAG" "soundconverter-$TAG.tar.gz" notes.md
