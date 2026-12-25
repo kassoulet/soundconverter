@@ -137,8 +137,33 @@ class SoundConverterWindow(GladeWindow):
         for name in self.unsensitive_when_converting:
             self.sensitive_widgets[name] = builder.get_object(name)
 
+        self.add_shortcuts()
+
         self.set_sensitive()
         self.set_status()
+
+    def add_shortcuts(self):
+        """Make the keyboard shortcuts work.
+
+        GTK ignores those of the menubar, because it is hidden.
+        """
+        shortcuts = [
+            ("Delete", "remove", self.on_remove_activate),
+            ("<Control>o", "toolbutton_addfile", self.on_add_activate),
+            ("<Control>f", "toolbutton_addfolder", self.on_addfolder_activate),
+        ]
+        accel_group = Gtk.AccelGroup()
+        for shortcut, widget_name, callback in shortcuts:
+
+            def activate(*args, widget_name=widget_name, callback=callback):
+                # not while converting
+                if self.sensitive_widgets[widget_name].get_sensitive():
+                    callback()
+                return True
+
+            key, modifiers = Gtk.accelerator_parse(shortcut)
+            accel_group.connect(key, modifiers, Gtk.AccelFlags.VISIBLE, activate)
+        self.widget.add_accel_group(accel_group)
 
     # This bit of code constructs a list of methods for binding to Gtk+
     # signals. This way, we don't have to maintain a list manually,

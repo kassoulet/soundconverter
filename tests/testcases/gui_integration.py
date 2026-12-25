@@ -642,6 +642,39 @@ class GUIIntegration(unittest.TestCase):
             row = window.filelist.model[sound_file.filelist_row]
             self.assertIs(row[1], sound_file)
 
+    def test_shortcuts(self):
+        # https://bugs.launchpad.net/soundconverter/+bug/2040248
+        launch(["tests/test data/audio/a.wav", "tests/test data/audio/b/c.mp3"])
+        window = win[0]
+        filelist = window.filelist
+
+        def press(key, modifiers=0):
+            return Gtk.accel_groups_activate(window.widget, key, modifiers)
+
+        # nothing is selected
+        window.filelist_selection.unselect_all()
+        press(Gdk.KEY_Delete)
+        self.assertEqual(len(filelist.model), 2)
+
+        window.filelist_selection.select_path(0)
+        # not while converting
+        with patch.object(window, "is_running", return_value=True):
+            window.set_sensitive()
+            press(Gdk.KEY_Delete)
+            self.assertEqual(len(filelist.model), 2)
+
+        window.set_sensitive()
+        self.assertTrue(press(Gdk.KEY_Delete))
+        self.assertEqual(len(filelist.model), 1)
+
+        for key, chooser in (
+            (Gdk.KEY_o, window.addchooser),
+            (Gdk.KEY_f, window.addfolderchooser),
+        ):
+            with patch.object(chooser, "run", return_value=Gtk.ResponseType.CANCEL):
+                self.assertTrue(press(key, Gdk.ModifierType.CONTROL_MASK))
+                chooser.run.assert_called_once()
+
     def test_file_filter_with_multiple_extensions(self):
         launch()
         for name, expected in (("a.ogg", True), ("a.OGA", True), ("a.mp3", False)):
