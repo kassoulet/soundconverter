@@ -524,7 +524,9 @@ class Converter(Task):
         ]
 
         # audio resampling support
-        if self.output_resample:
+        # (opus is always decoded with 48 kHz, so the option is disabled in the ui)
+        is_opus = self.output_mime_type == "audio/ogg; codecs=opus"
+        if self.output_resample and not is_opus:
             command.append(f"audio/x-raw,rate={self.resample_rate}")
             command.append("audioconvert ! audioresample")
 

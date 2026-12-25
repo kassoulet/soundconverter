@@ -330,7 +330,10 @@ class PreferencesDialog(GladeWindow):
             self.settings.get_boolean("limit-jobs"),
         )
 
-        self.sensitive_widgets["resample_hbox"].set_sensitive(True)
+        # opus files always have a sample rate of 48 kHz
+        self.sensitive_widgets["resample_hbox"].set_sensitive(
+            self.settings.get_string("output-mime-type") != "audio/ogg; codecs=opus",
+        )
         self.sensitive_widgets["force_mono"].set_sensitive(True)
 
     def _on_prefs_map(self, dialog):

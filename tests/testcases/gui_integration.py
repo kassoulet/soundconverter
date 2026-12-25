@@ -663,6 +663,29 @@ class GUIIntegration(unittest.TestCase):
             window = win[0]
             window.prefs.update_example()
 
+    def test_no_resampling_for_opus(self):
+        # https://bugs.launchpad.net/soundconverter/+bug/2002018
+        gio_settings = get_gio_settings()
+        gio_settings.set_boolean("output-resample", True)
+        gio_settings.set_int("resample-rate", 8000)
+        self.addCleanup(gio_settings.set_boolean, "output-resample", False)
+        launch(["tests/test data/audio/a.wav"])
+        window = win[0]
+        resample_hbox = window.prefs.sensitive_widgets["resample_hbox"]
+
+        for mime_type, resampled in (
+            ("audio/ogg; codecs=opus", False),
+            ("audio/x-flac", True),
+        ):
+            with self.subTest(mime_type=mime_type):
+                window.prefs.change_mime_type(mime_type)
+                self.assertEqual(resample_hbox.get_sensitive(), resampled)
+                window.on_convert_button_clicked()
+                self._wait_for_conversion_to_finish(window)
+                task = window.converter_queue.all_tasks[0]
+                self.assertIsNone(task.error)
+                self.assertEqual("rate=8000" in task.command, resampled)
+
     def test_no_display(self):
         # https://bugs.launchpad.net/soundconverter/+bug/988259
         launch()  # tearDown closes this window
