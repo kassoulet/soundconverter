@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: soundconverter 1.4.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-07 15:52+0200\n"
+"POT-Creation-Date: 2026-12-25 17:12+0100\n"
 "PO-Revision-Date: 2024-01-21 01:26+0000\n"
 "Last-Translator: AO <Unknown>\n"
 "Language-Team: French <en@li.org>\n"
@@ -17,85 +17,101 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Launchpad-Export-Date: 2024-04-08 15:24+0000\n"
 "X-Generator: Launchpad (build aec24aef7a9042c99ef3e238d8b0ca01df9e1a9f)\n"
 
-#: bin/soundconverter.py.in:134
-#, fuzzy
+#: bin/soundconverter.py.in:136
 msgid ""
 "Convert in batch mode, from the command line, without a graphical user "
 "interface. You can use this from, say, shell scripts."
 msgstr ""
-"Convertir en mode batch, depuis la ligne de commande sans interface\n"
-" graphique. Vous pouvez utiliser ceci dans des scripts shell."
+"Convertit en mode batch, depuis la ligne de commande, sans interface "
+"graphique. Vous pouvez utiliser ceci dans des scripts shell, par exemple."
 
-#: bin/soundconverter.py.in:147
-#, fuzzy
+#: bin/soundconverter.py.in:149
 msgid ""
 "Show tags for input files instead of converting them. This disables the "
 "graphical user interface."
 msgstr ""
-"Afficher les balises des fichiers sources au lieu de les convertir. Ceci "
-"indique \n"
-" le mode par lot depuis la ligne de commande et désactive l'interface "
-"graphique."
+"Affiche les balises des fichiers sources au lieu de les convertir. Ceci "
+"désactive l'interface graphique."
 
-#: bin/soundconverter.py.in:156
+#: bin/soundconverter.py.in:158
 msgid "Displays additional debug information"
 msgstr "Affiche des renseignements complémentaires de débogage."
 
-#: bin/soundconverter.py.in:166
+#: bin/soundconverter.py.in:168
 msgid "Force number of concurrent conversions."
 msgstr "Forcer le nombre de conversions simultanées."
 
-#: bin/soundconverter.py.in:173
+#: bin/soundconverter.py.in:175
 msgid "Deletes the original file when conversion is done."
-msgstr ""
+msgstr "Supprime le fichier d'origine une fois la conversion terminée."
 
-#: bin/soundconverter.py.in:179
+#: bin/soundconverter.py.in:181
 #, python-format
 msgid "Resamples audio during conversion. Possible values: %(rates)s"
 msgstr ""
+"Rééchantillonne l'audio pendant la conversion. Valeurs possibles : %(rates)s"
 
-#: bin/soundconverter.py.in:196
+#: bin/soundconverter.py.in:198
 msgid ""
 "Set the output format. aac/m4a, flac, mp3, ogg, opus and wav are supported."
 msgstr ""
+"Définit le format de sortie. aac/m4a, flac, mp3, ogg, opus et wav sont pris "
+"en charge."
 
-#: bin/soundconverter.py.in:207
+#: bin/soundconverter.py.in:209
 msgid "One of cbr, abr or vbr (default) for mp3"
-msgstr ""
+msgstr "cbr, abr ou vbr (par défaut) pour le mp3"
 
-#: bin/soundconverter.py.in:214
+#: bin/soundconverter.py.in:216
 #, python-format
 msgid "One of %s, %s or %s"
-msgstr ""
+msgstr "%s, %s ou %s"
 
-#: bin/soundconverter.py.in:227
+#: bin/soundconverter.py.in:229
 msgid "Go recursively into subdirectories"
-msgstr ""
+msgstr "Parcourt les sous-dossiers récursivement"
 
-#: bin/soundconverter.py.in:237
+#: bin/soundconverter.py.in:239
 msgid ""
 "Put converted files into a different directory while rebuilding the original "
 "directory structure. This includes the name of the original directory if a "
 "directory was selected."
 msgstr ""
+"Place les fichiers convertis dans un autre dossier en y recréant "
+"l'arborescence d'origine. Celle-ci comprend le nom du dossier d'origine si "
+"un dossier a été sélectionné."
 
-#: bin/soundconverter.py.in:250
+#: bin/soundconverter.py.in:252
 #, python-brace-format
 msgid ""
 "For example {artist}/{album}/{title}. title defaults to the filename if "
 "unset. Unknown tags default to \"Unknown ...\" otherwise."
 msgstr ""
+"Par exemple {artist}/{album}/{title}. Si title n'est pas défini, le nom du "
+"fichier est utilisé. Les autres balises absentes sont remplacées par « … "
+"inconnu »."
 
-#: bin/soundconverter.py.in:265
+#: bin/soundconverter.py.in:267
 msgid ""
 "Quality of the converted output file. Possible values: vorbis: 0.0 - 1.0; "
 "aac/m4a: 0 - 400; opus: 6 - 510; mp3 vbr: 9 (low) - 0 (high); mp3 abr: 64 - "
 "320; mp3 cbr: 64 - 320; wav: 8, 16, 32 (bitdepth); flac: 0 - 8 (compression "
 "strength)"
 msgstr ""
+"Qualité du fichier converti. Valeurs possibles : vorbis : 0.0 - 1.0 ; aac/"
+"m4a : 0 - 400 ; opus : 6 - 510 ; mp3 vbr : 9 (basse) - 0 (haute) ; mp3 abr : "
+"64 - 320 ; mp3 cbr : 64 - 320 ; wav : 8, 16, 32 (bits par échantillon) ; "
+"flac : 0 - 8 (niveau de compression)"
+
+#: bin/soundconverter.py.in:303
+msgid "Cannot open the display. Use --batch to convert without a window."
+msgstr ""
+"Impossible d'ouvrir l'affichage. Utilisez --batch pour convertir sans "
+"fenêtre."
 
 #: data/soundconverter.desktop.in:3
 msgid "Sound Converter"
@@ -225,9 +241,8 @@ msgid "Same folder as the input file"
 msgstr "Dans le même dossier que la source"
 
 #: data/soundconverter.glade:755
-#, fuzzy
 msgid "Choose…"
-msgstr "Sélectionner…"
+msgstr "Choisir…"
 
 #: data/soundconverter.glade:782
 msgid "Into a specified folder"
@@ -316,9 +331,8 @@ msgid "Opus"
 msgstr "Opus"
 
 #: data/soundconverter.glade:1610
-#, fuzzy
 msgid "WMA"
-msgstr "WAV"
+msgstr "WMA"
 
 #: data/soundconverter.glade:1647
 msgid "<b>Type of result?</b>"
@@ -346,19 +360,19 @@ msgstr "Comment installer"
 
 #: data/soundconverter.glade:1941 data/soundconverter.glade:2115
 msgid "_Clear List"
-msgstr ""
+msgstr "_Vider la liste"
 
 #: data/soundconverter.glade:1954 data/soundconverter.glade:2510
 msgid "Invalid Files"
-msgstr ""
+msgstr "Fichiers non valides"
 
 #: data/soundconverter.glade:1979
 msgid "About"
-msgstr ""
+msgstr "À propos"
 
 #: data/soundconverter.glade:1993
 msgid "Quit"
-msgstr ""
+msgstr "Quitter"
 
 #: data/soundconverter.glade:2030
 msgid "_File"
@@ -380,20 +394,18 @@ msgstr "_Éditer"
 msgid "_Help"
 msgstr "_Aide"
 
-#: data/soundconverter.glade:2408 soundconverter/interface/ui.py:305
-#: soundconverter/interface/ui.py:325 soundconverter/interface/ui.py:473
+#: data/soundconverter.glade:2408 soundconverter/interface/ui.py:311
+#: soundconverter/interface/ui.py:331 soundconverter/interface/ui.py:496
 msgid "SoundConverter"
 msgstr "Convertisseur audio SoundConverter"
 
 #: data/soundconverter.glade:2455
-#, fuzzy
 msgid "Add File"
-msgstr "_Ajouter un fichier"
+msgstr "Ajouter un fichier"
 
 #: data/soundconverter.glade:2484
-#, fuzzy
 msgid "Add Folder"
-msgstr "Ajouter un _dossier"
+msgstr "Ajouter un dossier"
 
 #: soundconverter/util/namegenerator.py:46
 msgid "Same as input, but replacing the suffix"
@@ -424,139 +436,155 @@ msgid "artist-album"
 msgstr "artiste-album"
 
 #: soundconverter/util/namegenerator.py:68
-#, fuzzy
 msgid ""
 "Artist Album Album-Artist Title Track Total Genre Date Year Timestamp "
 "DiscNumber DiscTotal Ext"
 msgstr ""
-"Artiste Album Titre Plage Total Genre Date Année Estampille NoDisque "
-"TotalDisque Ext"
+"Artiste Album Album-Artiste Titre Plage Total Genre Date Année Estampille "
+"NoDisque TotalDisque Ext"
 
 #: soundconverter/util/namegenerator.py:90
 msgid "All files"
 msgstr "Tous les fichiers"
 
-#: soundconverter/util/namegenerator.py:344
+#: soundconverter/util/namegenerator.py:379
 msgid "Unknown Album"
 msgstr "Album inconnu"
 
-#: soundconverter/util/namegenerator.py:345
-#: soundconverter/util/namegenerator.py:346
+#: soundconverter/util/namegenerator.py:380
+#: soundconverter/util/namegenerator.py:381
 msgid "Unknown Artist"
 msgstr "Artiste inconnu"
 
-#: soundconverter/util/namegenerator.py:350
-#, fuzzy
+#: soundconverter/util/namegenerator.py:385
 msgid "Unknown Genre"
-msgstr "Artiste inconnu"
+msgstr "Genre inconnu"
 
-#: soundconverter/util/namegenerator.py:351
-#, fuzzy
+#: soundconverter/util/namegenerator.py:386
 msgid "Unknown Year"
-msgstr "Artiste inconnu"
+msgstr "Année inconnue"
 
-#: soundconverter/util/namegenerator.py:352
-#, fuzzy
+#: soundconverter/util/namegenerator.py:387
 msgid "Unknown Date"
-msgstr "Artiste inconnu"
+msgstr "Date inconnue"
 
-#: soundconverter/gstreamer/converter.py:508
-#, fuzzy, python-brace-format
-msgid "cannot create '{}' folder."
-msgstr "Impossible de créer le dossier « %s »."
+#: soundconverter/util/namegenerator.py:419
+#, python-format
+msgid "Invalid filename pattern: %s"
+msgstr "Modèle de nom de fichier non valide : %s"
 
-#: soundconverter/interface/filelist.py:138
+#: soundconverter/interface/filelist.py:139
 msgid "Scanning files…"
-msgstr ""
+msgstr "Recherche des fichiers…"
 
-#: soundconverter/interface/filelist.py:215
-#, fuzzy
+#: soundconverter/interface/filelist.py:241
+msgid "No valid files found!"
+msgstr "Aucun fichier valide trouvé !"
+
+#: soundconverter/interface/filelist.py:243
+msgid "Files could not be added due to path handling. Check logs for details."
+msgstr ""
+"Des fichiers n'ont pas pu être ajoutés à cause de leur chemin. Consultez les "
+"journaux pour plus de détails."
+
+#: soundconverter/interface/filelist.py:255
 msgid "Adding Files…"
-msgstr "_Ajouter un fichier"
+msgstr "Ajout des fichiers…"
 
-#: soundconverter/interface/filelist.py:288
+#: soundconverter/interface/filelist.py:332
 msgid "The specified file is not supported!"
-msgstr ""
-
-#: soundconverter/interface/filelist.py:289
-msgid "Either because it is broken or not an audio file."
-msgstr ""
-
-#: soundconverter/interface/filelist.py:295
-#, python-brace-format
-msgid "All {} specified files are not supported!"
-msgstr ""
-
-#: soundconverter/interface/filelist.py:296
-msgid "Either because they are broken or not audio files."
-msgstr ""
-
-#: soundconverter/interface/filelist.py:310
-#, python-brace-format
-msgid "One audio file could not be read by GStreamer!"
-msgid_plural "{} audio files could not be read by GStreamer!"
-msgstr[0] ""
-msgstr[1] ""
-
-#: soundconverter/interface/filelist.py:314
-msgid "Check \"Invalid Files\" in the menu for more information."
-msgstr ""
+msgstr "Le fichier indiqué n'est pas pris en charge !"
 
 #: soundconverter/interface/filelist.py:333
-#, fuzzy, python-format
+msgid "Either because it is broken or not an audio file."
+msgstr "Il est endommagé ou n'est pas un fichier audio."
+
+#: soundconverter/interface/filelist.py:339
+msgid "All {} specified files are not supported!"
+msgstr "Aucun des {} fichiers indiqués n'est pris en charge !"
+
+#: soundconverter/interface/filelist.py:340
+msgid "Either because they are broken or not audio files."
+msgstr "Ils sont endommagés ou ne sont pas des fichiers audio."
+
+#: soundconverter/interface/filelist.py:354
+msgid "One audio file could not be read by GStreamer!"
+msgid_plural "{} audio files could not be read by GStreamer!"
+msgstr[0] "Un fichier audio n'a pas pu être lu par GStreamer !"
+msgstr[1] "{} fichiers audio n'ont pas pu être lus par GStreamer !"
+
+#: soundconverter/interface/filelist.py:358
+msgid "Check \"Invalid Files\" in the menu for more information."
+msgstr ""
+"Consultez « Fichiers non valides » dans le menu pour plus d'informations."
+
+#: soundconverter/interface/filelist.py:377
+#, python-format
 msgid "Tasks done in %s"
-msgstr "Conversion terminée dans %s"
+msgstr "Terminé en %s"
 
 #: soundconverter/interface/preferences.py:98
 msgid "Available patterns:"
 msgstr "Modèles disponibles :"
 
 #: soundconverter/interface/preferences.py:133
-#: soundconverter/interface/ui.py:72
-#, fuzzy
+#: soundconverter/interface/ui.py:76
 msgid "Add Folder…"
-msgstr "Ajouter un _dossier"
+msgstr "Ajouter un dossier…"
 
 #: soundconverter/interface/preferences.py:256
 #, python-format
 msgid "Into folder %s"
 msgstr "Dans le dossier %s"
 
-#: soundconverter/interface/preferences.py:313
+#: soundconverter/interface/preferences.py:263
 #, python-format
 msgid "Target bitrate: %s"
 msgstr "Débit binaire cible : %s"
 
-#: soundconverter/interface/ui.py:97
-#, fuzzy
+#: soundconverter/interface/ui.py:101
 msgid "Add Files…"
-msgstr "_Ajouter un fichier"
+msgstr "Ajouter des fichiers…"
 
-#: soundconverter/interface/ui.py:304 soundconverter/interface/ui.py:305
+#: soundconverter/interface/ui.py:310 soundconverter/interface/ui.py:311
 msgid "Paused"
 msgstr "En pause"
 
 #. wait a bit not to display crap
-#: soundconverter/interface/ui.py:313
+#: soundconverter/interface/ui.py:319
 msgid "Estimating…"
-msgstr ""
+msgstr "Estimation…"
 
-#: soundconverter/interface/ui.py:365
+#: soundconverter/interface/ui.py:371
 msgid "Converting"
 msgstr "Conversion"
 
-#: soundconverter/interface/ui.py:381
+#: soundconverter/interface/ui.py:387
 msgid "Canceled"
 msgstr "Annulé"
 
-#: soundconverter/interface/ui.py:413
+#: soundconverter/interface/ui.py:406
+msgid "translator-credits"
+msgstr ""
+
+#: soundconverter/interface/ui.py:419
 #, python-format
 msgid "Conversion done in %s"
 msgstr "Conversion terminée dans %s"
 
-#: soundconverter/interface/ui.py:471
+#: soundconverter/interface/ui.py:438
+msgid "One file could not be converted!"
+msgid_plural "{} files could not be converted!"
+msgstr[0] "Un fichier n'a pas pu être converti !"
+msgstr[1] "{} fichiers n'ont pas pu être convertis !"
+
+#: soundconverter/interface/ui.py:494
 msgid "Ready"
 msgstr "Prêt"
+
+#, fuzzy, python-brace-format
+#~ msgid "cannot create '{}' folder."
+#~ msgstr "Impossible de créer le dossier « %s »."
 
 #~ msgid "dialog1"
 #~ msgstr "dialogue1"
