@@ -297,6 +297,12 @@ update_verbosity()
 logger.info(f"{NAME} {VERSION}")
 
 if settings["main"] == "gui":
+    if Gdk.Display.get_default() is None:
+        # GTK would abort the whole process
+        logger.error(
+            _("Cannot open the display. Use --batch to convert without a window."),
+        )
+        sys.exit(1)
     gui_main(NAME, VERSION, GLADEFILE, files)
 else:
     if not files:

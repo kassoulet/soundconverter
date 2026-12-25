@@ -29,7 +29,7 @@ import wave
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from gi.repository import GLib, GObject, Gst, Gtk
+from gi.repository import Gdk, GLib, GObject, Gst, Gtk
 from util import launch, reset_settings
 
 from soundconverter.gstreamer.converter import Converter, available_elements
@@ -662,6 +662,14 @@ class GUIIntegration(unittest.TestCase):
             launch()
             window = win[0]
             window.prefs.update_example()
+
+    def test_no_display(self):
+        # https://bugs.launchpad.net/soundconverter/+bug/988259
+        launch()  # tearDown closes this window
+        with patch.object(Gdk.Display, "get_default", return_value=None):
+            with self.assertRaises(SystemExit) as context:
+                launch()
+        self.assertEqual(context.exception.code, 1)
 
     def test_starts_with_invalid_pattern(self):
         # https://bugs.launchpad.net/soundconverter/+bug/1511153
