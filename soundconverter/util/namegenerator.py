@@ -117,6 +117,11 @@ custom_patterns = ["{" + p + "}" for p in custom_patterns.split()]
 # Example: { '{Künstler}': '{artist}' } depending on the locale
 custom_patterns = dict(list(zip(custom_patterns, patterns_formats * 2)))
 
+# name of the input file without its extension. Not part of the lists above, which
+# would invalidate their translations.
+locale_patterns_dict["filename"] = "{Filename}"
+custom_patterns["{Filename}"] = "{filename}"
+
 
 def process_custom_pattern(pattern):
     """Convert e.g. '{Künster}' to '{artist}' in the pattern."""

@@ -133,6 +133,14 @@ class Patterns(unittest.TestCase):
         pattern_out = process_custom_pattern(pattern_in)
         self.assertEqual(pattern_out, "{artist}/{album} foo/{track-number:02}")
 
+    def test_filename_pattern(self):
+        # https://bugs.launchpad.net/soundconverter/+bug/1001822
+        pattern = process_custom_pattern("{Artist}/{Filename}")
+        sound_file = SoundFile("file:///foo.bar")
+        sound_file.tags.update({"artist": "Baz"})
+        filled = TargetNameGenerator().fill_pattern(sound_file, pattern)
+        self.assertEqual(filled, "Baz/foo")
+
     def test_custom_patterns_mapping(self):
         self.assertEqual(custom_patterns["{Artist}"], "{artist}")
 
