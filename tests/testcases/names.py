@@ -821,6 +821,17 @@ class TargetNameGeneratorTestCases(unittest.TestCase):
             "/foo/Unknown Venue/Unknown Weather.ogg",
         )
 
+    def test_no_new_subfolders_in_same_folder(self):
+        # https://bugs.launchpad.net/soundconverter/+bug/2016432
+        self.g.suffix = "ogg"
+        self.g.subfolder_pattern = "{artist}/{album}"
+        self.g.create_subfolders = True
+        self.g.same_folder_as_input = True
+        self.assertEqual(self.g.generate_target_uri(self.s, True), "/path/to/file.ogg")
+        # files of an added folder stay where they are
+        self.s = SoundFile("file:///path/to/file.flac", "file:///path/")
+        self.assertEqual(self.g.generate_target_uri(self.s, True), "/path/to/file.ogg")
+
     def test_invalid_pattern(self):
         # https://bugs.launchpad.net/soundconverter/+bug/1511153
         for pattern in ("{", "a}", "{}", "{0}", "{title", "{title.a}", "{title[a]}"):
@@ -893,6 +904,8 @@ class TargetNameGeneratorTestCases(unittest.TestCase):
             self.g.generate_target_uri(self.s, False),
             "file://" + quote("/path%'#/to/file%'#.ogg"),
         )
+        self.g.same_folder_as_input = False
+        self.g.selected_folder = "file://" + quote("/path%'#/to")
         self.g.create_subfolders = True
         self.g.subfolder_pattern = "{artist}"
         self.g.basename_pattern = "{title}"

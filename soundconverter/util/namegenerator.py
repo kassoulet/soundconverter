@@ -435,7 +435,8 @@ class TargetNameGenerator:
         subfolder_pattern = self.subfolder_pattern
 
         subfolder = None
-        if self.create_subfolders:
+        # the option is disabled in the ui when using the folder of the input
+        if self.create_subfolders and not self.same_folder_as_input:
             subfolder = self.fill_pattern(sound_file, subfolder_pattern)
         elif sound_file.subfolders is not None and "/" not in basename_pattern:
             # use existing subfolders between base_path and the soundfile, but
