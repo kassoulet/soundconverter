@@ -25,12 +25,13 @@ import os
 import shutil
 import time
 import unittest
+import wave
 from unittest.mock import patch
 
 from gi.repository import GLib, GObject, Gst, Gtk
 from util import launch, reset_settings
 
-from soundconverter.gstreamer.converter import available_elements
+from soundconverter.gstreamer.converter import Converter, available_elements
 from soundconverter.interface.mainloop import gtk_iteration
 from soundconverter.interface.preferences import encoders
 from soundconverter.interface.ui import ErrorDialog, win
@@ -76,6 +77,19 @@ class GUIIntegration(unittest.TestCase):
         if os.path.isdir("tests/tmp/"):
             shutil.rmtree("tests/tmp")
         available_elements.update(original_available_elements)
+
+    def _create_longer_file(self):
+        """Create a file that is still being converted when the test looks at it.
+
+        The conversion should be faster than the pauses in the tests though.
+        """
+        path = "tests/tmp/input/a.wav"
+        os.makedirs(os.path.dirname(path))
+        with wave.open(path, "wb") as file:
+            file.setparams((1, 2, 48000, 0, "NONE", None))
+            # noise, because silence is encoded much faster
+            file.writeframes(os.urandom(2 * 48000 * 20))
+        return path
 
     def _wait_for_conversion_to_finish(self, window):
         queue = window.converter_queue
@@ -132,21 +146,32 @@ class GUIIntegration(unittest.TestCase):
 
         window.prefs.change_mime_type("audio/ogg; codecs=opus")
 
+        # A short conversion may already be finished when on_convert_button_clicked
+        # returns, so look at the pipelines at the moment they are started.
+        started = {}
+        original_convert = Converter._convert
+
+        def convert(task):
+            original_convert(task)
+            bus = task.pipeline.get_bus()
+            connected = GObject.signal_handler_is_connected(bus, task.watch_id)
+            started[task] = (task.pipeline, bus, connected)
+
+        patcher = patch.object(Converter, "_convert", convert)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
         window.on_convert_button_clicked()
 
         queue = window.converter_queue
 
-        first_conversion = queue.all_tasks[0]
-        first_bus = first_conversion.pipeline.get_bus()
-        # is listening for messages
-        self.assertTrue(
-            GObject.signal_handler_is_connected(first_bus, first_conversion.watch_id)
-        )
-
-        pipeline = queue.all_tasks[0].pipeline
-
         # wait for the assertions until all files are converted
         self._wait_for_conversion_to_finish(window)
+
+        first_conversion = queue.all_tasks[0]
+        pipeline, first_bus, was_connected = started[first_conversion]
+        # was listening for messages
+        self.assertTrue(was_connected)
 
         self.assertEqual(len(queue.all_tasks), 3)
         self.assertTrue(queue.all_tasks[0].done)
@@ -209,13 +234,14 @@ class GUIIntegration(unittest.TestCase):
         gio_settings = get_gio_settings()
         gio_settings.set_int("opus-bitrate", get_quality("audio/ogg; codecs=opus", 3))
 
-        launch(["tests/test data/audio/a.wav"])
+        path = self._create_longer_file()
+        launch([path])
         self.assertEqual(settings["main"], "gui")
         self.assertEqual(settings["debug"], False)
 
         window = win[0]
 
-        expected_filelist = ["tests/test data/audio/a.wav"]
+        expected_filelist = [path]
         self.assertCountEqual(
             [filename_to_uri(path) for path in expected_filelist],
             win[0].filelist.filelist,
@@ -278,7 +304,7 @@ class GUIIntegration(unittest.TestCase):
         gio_settings = get_gio_settings()
         gio_settings.set_int("opus-bitrate", get_quality("audio/ogg; codecs=opus", 3))
 
-        launch(["tests/test data/audio/a.wav"])
+        launch([self._create_longer_file()])
         self.assertEqual(settings["main"], "gui")
         self.assertEqual(settings["debug"], False)
 
