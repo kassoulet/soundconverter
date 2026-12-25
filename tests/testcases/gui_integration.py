@@ -26,6 +26,7 @@ import shutil
 import time
 import unittest
 import wave
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from gi.repository import GLib, GObject, Gst, Gtk
@@ -640,6 +641,13 @@ class GUIIntegration(unittest.TestCase):
         for sound_file in window.filelist.get_files():
             row = window.filelist.model[sound_file.filelist_row]
             self.assertIs(row[1], sound_file)
+
+    def test_file_filter_with_multiple_extensions(self):
+        launch()
+        for name, expected in (("a.ogg", True), ("a.OGA", True), ("a.mp3", False)):
+            info = SimpleNamespace(display_name=name)
+            result = win[0].addfile_filter_cb(info, "*.ogg;*.oga")
+            self.assertEqual(result, expected, name)
 
     def test_ignores_example_name_errors(self):
         # https://bugs.launchpad.net/soundconverter/+bug/1934517

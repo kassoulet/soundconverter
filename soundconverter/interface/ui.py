@@ -188,8 +188,9 @@ class SoundConverterWindow(GladeWindow):
         self.set_sensitive()
 
     def addfile_filter_cb(self, info, pattern):
-        filename = info.display_name
-        return filename.lower().endswith(pattern[1:])
+        # pattern can be a list like "*.ogg;*.oga"
+        extensions = tuple(p[1:] for p in pattern.split(";"))
+        return info.display_name.lower().endswith(extensions)
 
     def on_addfile_combo_changed(self, w):
         """Set a new filter for the filechooserwidget."""
