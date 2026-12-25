@@ -95,6 +95,8 @@ filepattern = (
     ("AAC", "*.aac"),
     ("FLAC", "*.flac"),
     ("AC3", "*.ac3"),
+    ("Opus", "*.opus"),
+    ("WMA", "*.wma"),
 )
 
 # Example: { 'artist': '{Artist}' }
