@@ -259,6 +259,11 @@ class PreferencesDialog(GladeWindow):
 
     def update_example(self):
         """Refresh the example in the settings dialog."""
+        markup = "<small>{}</small>".format(
+            _("Target bitrate: %s") % get_bitrate_from_settings(),
+        )
+        self.approx_bitrate.set_markup(markup)
+
         sound_file = SoundFile("file:///foo/bar.flac")
         sound_file.tags.update(
             {
@@ -272,16 +277,16 @@ class PreferencesDialog(GladeWindow):
 
         try:
             generator = TargetNameGenerator()
-        except ValueError:
-            # since this is just for displaying the example we don't
-            # care about any errors
+            generator.replace_messy_chars = False
+            example_path = generator.generate_target_uri(sound_file, for_display=True)
+        except ValueError as error:
+            # The pattern is saved while the user is typing it, so it is often
+            # invalid. This is also called on startup and should never fail.
+            message = GLib.markup_escape_text(str(error))
+            self.example.set_markup(f"<span foreground='red'><i>{message}</i></span>")
             return
 
-        generator.replace_messy_chars = False
-
-        example_path = GLib.markup_escape_text(
-            generator.generate_target_uri(sound_file, for_display=True),
-        )
+        example_path = GLib.markup_escape_text(example_path)
         position = 0
         replaces = []
 
@@ -308,11 +313,6 @@ class PreferencesDialog(GladeWindow):
             example_path = example_path.replace(tag, formatted)
 
         self.example.set_markup(example_path)
-
-        markup = "<small>{}</small>".format(
-            _("Target bitrate: %s") % get_bitrate_from_settings(),
-        )
-        self.approx_bitrate.set_markup(markup)
 
     def set_sensitive(self):
         for widget in list(self.sensitive_widgets.values()):

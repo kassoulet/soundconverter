@@ -354,6 +354,9 @@ class TargetNameGenerator:
         pattern : string
             For example '{album-artist}/{album}/{title}'. Should not
             be an URI
+
+        Raises a ValueError if the pattern is invalid, for example because the
+        user is not done typing it.
         """
         tags = sound_file.tags
 
@@ -403,7 +406,10 @@ class TargetNameGenerator:
             mapping[tag] = f"Unknown {tag.capitalize()}"
 
         # now fill the tags in the pattern with values:
-        return pattern.format(**mapping)
+        try:
+            return pattern.format(**mapping)
+        except (ValueError, LookupError, AttributeError, TypeError) as error:
+            raise ValueError(_("Invalid filename pattern: %s") % pattern) from error
 
     def generate_temp_path(self, sound_file):
         """Generate a random filename that doesn't exist yet."""

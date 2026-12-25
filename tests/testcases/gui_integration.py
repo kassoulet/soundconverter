@@ -37,6 +37,7 @@ from soundconverter.interface.preferences import encoders
 from soundconverter.interface.ui import ErrorDialog, win
 from soundconverter.util.fileoperations import filename_to_uri
 from soundconverter.util.formats import get_quality
+from soundconverter.util.namegenerator import basename_patterns
 from soundconverter.util.settings import get_gio_settings, settings
 
 original_available_elements = available_elements.copy()
@@ -653,6 +654,24 @@ class GUIIntegration(unittest.TestCase):
             launch()
             window = win[0]
             window.prefs.update_example()
+
+    def test_starts_with_invalid_pattern(self):
+        # https://bugs.launchpad.net/soundconverter/+bug/1511153
+        gio_settings = get_gio_settings()
+        original = gio_settings.get_string("custom-filename-pattern")
+        self.addCleanup(gio_settings.set_string, "custom-filename-pattern", original)
+        gio_settings.set_int("name-pattern-index", len(basename_patterns) - 1)
+        gio_settings.set_string("custom-filename-pattern", "{Track} - {")
+
+        launch()
+        prefs = win[0].prefs
+        self.assertIn("Invalid filename pattern", prefs.example.get_text())
+
+        # it is still possible to finish typing the pattern
+        prefs.custom_filename.set_text("{Track} - {Title")
+        self.assertIn("Invalid filename pattern", prefs.example.get_text())
+        prefs.custom_filename.set_text("{Track} - {Title}")
+        self.assertIn("01 - {Title}", prefs.example.get_text())
 
 
 if __name__ == "__main__":

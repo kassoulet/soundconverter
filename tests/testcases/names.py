@@ -821,6 +821,14 @@ class TargetNameGeneratorTestCases(unittest.TestCase):
             "/foo/Unknown Venue/Unknown Weather.ogg",
         )
 
+    def test_invalid_pattern(self):
+        # https://bugs.launchpad.net/soundconverter/+bug/1511153
+        for pattern in ("{", "a}", "{}", "{0}", "{title", "{title.a}", "{title[a]}"):
+            with self.subTest(pattern=pattern):
+                self.g.basename_pattern = pattern
+                with self.assertRaisesRegex(ValueError, "Invalid filename pattern"):
+                    self.g.generate_target_uri(self.s)
+
     def test_leading_slash_pattern(self):
         self.s = SoundFile("file:///path/#to/file.flac", "file:///path/")
         self.s.tags.update({"title": "Hi Ho"})
