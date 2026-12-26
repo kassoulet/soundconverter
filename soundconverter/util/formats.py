@@ -35,6 +35,7 @@ def get_mime_type_mapping():
         "mp3": "audio/mpeg",
         "aac": "audio/x-m4a",
         "m4a": "audio/x-m4a",
+        "alac": "audio/x-alac",
         "opus": "audio/ogg; codecs=opus",
         "wma": "audio/x-ms-wma",
     }
@@ -77,11 +78,17 @@ def get_file_extension(mime):
     if suffix == "ogg":
         if get_gio_settings().get_boolean("vorbis-oga-extension"):
             suffix = "oga"
+    elif suffix == "alac":
+        # same container as aac
+        suffix = "m4a"
     return suffix
 
 
 def get_quality_setting_name():
-    """Get the settings name for quality for the set output-mime-type."""
+    """Get the settings name for quality for the set output-mime-type.
+
+    None if the format doesn't have a quality setting.
+    """
     settings = get_gio_settings()
     mime_type = settings.get_string("output-mime-type")
     if mime_type == "audio/mpeg":
@@ -99,6 +106,7 @@ def get_quality_setting_name():
             "audio/x-flac": "flac-compression",
             "audio/x-ms-wma": "wma-bitrate",
             "audio/x-wav": "wav-sample-width",
+            "audio/x-alac": None,
         }[mime_type]
     return setting_name
 

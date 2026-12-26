@@ -57,10 +57,11 @@ msgstr ""
 
 #: bin/soundconverter.py.in:198
 msgid ""
-"Set the output format. aac/m4a, flac, mp3, ogg, opus and wav are supported."
+"Set the output format. aac/m4a, alac, flac, mp3, ogg, opus and wav are "
+"supported."
 msgstr ""
-"Définit le format de sortie. aac/m4a, flac, mp3, ogg, opus et wav sont pris "
-"en charge."
+"Définit le format de sortie. aac/m4a, alac, flac, mp3, ogg, opus et wav sont "
+"pris en charge."
 
 #: bin/soundconverter.py.in:209
 msgid "One of cbr, abr or vbr (default) for mp3"
@@ -581,6 +582,15 @@ msgstr[1] "{} fichiers n'ont pas pu être convertis !"
 #: soundconverter/interface/ui.py:494
 msgid "Ready"
 msgstr "Prêt"
+
+#: data/soundconverter.glade
+msgid ""
+"Lossless for mono and stereo files up to 96 kHz. Use FLAC to keep surround "
+"sound and higher sample rates."
+msgstr ""
+"Sans perte pour les fichiers mono et stéréo jusqu'à 96 kHz. Utilisez FLAC "
+"pour conserver le son surround et les fréquences d'échantillonnage plus "
+"élevées."
 
 #, fuzzy, python-brace-format
 #~ msgid "cannot create '{}' folder."

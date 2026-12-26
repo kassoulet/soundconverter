@@ -108,22 +108,23 @@ def use_memory_gsettings(options):
             # the first name pattern is the filename itself
             gio_settings.set_int("name-pattern-index", 0)
 
-        quality_setting = options.get("quality")
-        if quality_setting is None:
-            quality_setting = get_default_quality(
-                mime_type, gio_settings.get_string("mp3-mode")
-            )
-
         setting_name = get_quality_setting_name()
-        # here is the very long and incredible way to set a variable as gio
-        # settings value with the correct type as defined in the schema:
-        type_string = (
-            gio_settings.props.settings_schema.get_key(setting_name)
-            .get_value_type()
-            .dup_string()
-        )
-        variant = GLib.Variant(type_string, float(quality_setting))
-        gio_settings.set_value(setting_name, variant)
+        if setting_name is not None:
+            quality_setting = options.get("quality")
+            if quality_setting is None:
+                quality_setting = get_default_quality(
+                    mime_type, gio_settings.get_string("mp3-mode")
+                )
+
+            # here is the very long and incredible way to set a variable as gio
+            # settings value with the correct type as defined in the schema:
+            type_string = (
+                gio_settings.props.settings_schema.get_key(setting_name)
+                .get_value_type()
+                .dup_string()
+            )
+            variant = GLib.Variant(type_string, float(quality_setting))
+            gio_settings.set_value(setting_name, variant)
 
     else:
         # --tags and --check
@@ -216,6 +217,10 @@ def validate_args(options):
                 if quality < 0:
                     logger.error("m4a bitrate should be larger than 0")
                     return False
+
+            elif mime_type == "audio/x-alac":
+                logger.error("alac doesn't have a quality setting")
+                return False
 
             elif mime_type == "audio/x-flac":
                 if quality < 0 or quality > 8:

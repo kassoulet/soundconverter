@@ -4,7 +4,8 @@
 
 <img align="left" src="data/soundconverter.png"> A simple sound converter
 application for the GNOME environment. It reads anything the GStreamer library can
-read, and writes **Ogg Vorbis**, **FLAC**, **Wave**, **MP3** and **M4A** files.
+read, and writes **Ogg Vorbis**, **FLAC**, **Wave**, **MP3**, **Opus**, **WMA** and **M4A** (AAC
+and Apple Lossless) files.
 
 This application is somewhat less fast than various command line tools.
 Not a whole lot, however, and not enough to make me worry about

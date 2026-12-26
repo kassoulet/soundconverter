@@ -217,6 +217,11 @@ class BatchUtils(unittest.TestCase):
 
         self.assertEqual(subdirectories, ["", ""])
 
+    def test_alac_quality(self):
+        options = {"main": "batch", "output-path": "a", "format": "alac"}
+        self.assertTrue(validate_args(options))
+        self.assertFalse(validate_args({**options, "quality": 5}))
+
     def test_validate_args(self):
         # working example
         self.assertTrue(

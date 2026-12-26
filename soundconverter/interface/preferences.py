@@ -46,6 +46,7 @@ encoders = [
     ("audio/x-flac", "flacenc", "FLAC Lossless (.flac)"),
     ("audio/x-wav", "wavenc", "MS Wave (.wav)"),
     ("audio/x-m4a", "fdkaacenc,faac,avenc_aac", "AAC (.m4a)"),
+    ("audio/x-alac", "avenc_alac", "Apple Lossless (.m4a)"),
     ("audio/ogg; codecs=opus", "opusenc", "Opus (.opus)"),
     ("audio/x-ms-wma", "avenc_wmav2", "WMA (.wma)"),
 ]
@@ -413,6 +414,7 @@ class PreferencesDialog(GladeWindow):
             "audio/x-m4a": 4,
             "audio/ogg; codecs=opus": 5,
             "audio/x-ms-wma": 6,
+            "audio/x-alac": 7,
         }
         self.quality_tabs.set_current_page(tabs[mime_type])
 

@@ -98,11 +98,15 @@ class Format(unittest.TestCase):
     def test_get_file_extension(self):
         self.assertEqual(get_file_extension("audio/x-flac"), "flac")
         self.assertEqual(get_file_extension("flac"), "flac")
+        self.assertEqual(get_file_extension("audio/x-m4a"), "m4a")
+        self.assertEqual(get_file_extension("audio/x-alac"), "m4a")
 
     def test_get_mime_type(self):
         self.assertEqual(get_mime_type("flac"), "audio/x-flac")
         self.assertEqual(get_mime_type("audio/x-flac"), "audio/x-flac")
         self.assertEqual(get_mime_type("mp3"), "audio/mpeg")
+        self.assertEqual(get_mime_type("m4a"), "audio/x-m4a")
+        self.assertEqual(get_mime_type("alac"), "audio/x-alac")
         self.assertEqual(get_mime_type("audio/mpeg"), "audio/mpeg")
 
 

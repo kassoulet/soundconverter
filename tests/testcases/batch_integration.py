@@ -123,17 +123,45 @@ class BatchIntegration(unittest.TestCase):
         sound_file = self.discover(path)
         return sound_file.info.get_audio_streams()[0].get_bitrate() / 1000
 
-    def test_mp3_channels(self):
+    def create_wav(self, path, channels, width=2, rate=44100):
+        """Write one second of noise and return the samples."""
+        samples = os.urandom(width * channels * rate)
+        with wave.open(path, "wb") as file:
+            file.setparams((channels, width, rate, 0, "NONE", None))
+            file.writeframes(samples)
+        return samples
+
+    def test_channels(self):
         # surround sound should be converted to stereo, not to mono
-        for channels, expected in ((1, 1), (2, 2), (4, 2), (6, 2)):
-            with self.subTest(channels=channels):
-                path = f"tests/tmp/{channels}.wav"
-                with wave.open(path, "wb") as file:
-                    file.setparams((channels, 2, 44100, 0, "NONE", None))
-                    file.writeframes(os.urandom(2 * channels * 44100))
-                launch(["-b", path, "-o", "tests/tmp/out", "-f", "mp3"])
-                info = self.discover(f"tests/tmp/out/{channels}.mp3").info
-                self.assertEqual(info.get_audio_streams()[0].get_channels(), expected)
+        for audio_format, extension in (("mp3", "mp3"), ("alac", "m4a")):
+            for channels, expected in ((1, 1), (2, 2), (4, 2), (6, 2)):
+                with self.subTest(format=audio_format, channels=channels):
+                    path = f"tests/tmp/{channels}.wav"
+                    self.create_wav(path, channels)
+                    launch(["-b", path, "-o", "tests/tmp/out", "-f", audio_format])
+                    info = self.discover(f"tests/tmp/out/{channels}.{extension}").info
+                    stream = info.get_audio_streams()[0]
+                    self.assertEqual(stream.get_channels(), expected)
+
+    def test_alac_lossless(self):
+        for channels, width, rate in ((1, 2, 44100), (2, 2, 48000), (2, 3, 96000)):
+            with self.subTest(channels=channels, width=width, rate=rate):
+                name = f"{channels}-{width}-{rate}"
+                path = f"tests/tmp/{name}.wav"
+                samples = self.create_wav(path, channels, width, rate)
+                launch(["-b", path, "-o", "tests/tmp/alac", "-f", "alac"])
+                path = f"tests/tmp/alac/{name}.m4a"
+                info = self.discover(path).info
+                caps = info.get_audio_streams()[0].get_caps()
+                self.assertEqual(caps.get_structure(0).get_name(), "audio/x-alac")
+
+                launch(
+                    ["-b", path, "-o", "tests/tmp/wav", "-f", "wav"]
+                    + ["-q", str(width * 8)]
+                )
+                with wave.open(f"tests/tmp/wav/{name}.wav") as file:
+                    self.assertEqual(file.getframerate(), rate)
+                    self.assertEqual(file.readframes(file.getnframes()), samples)
 
     def test_vbr(self):
         launch(

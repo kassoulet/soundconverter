@@ -75,6 +75,7 @@ def find_available_elements():
         ("faac", "AAC", "aac-enc", BAD),
         ("avenc_aac", "AAC", "aac-enc", LIBAV),
         ("fdkaacenc", "AAC", "aac-enc", BAD),
+        ("avenc_alac", "ALAC", "alac-enc", LIBAV),
     ]
 
     result = {}
@@ -100,6 +101,7 @@ def find_available_elements():
     if "mp4mux" not in available_elements:
         available_elements.discard("faac")
         available_elements.discard("avenc_aac")
+        available_elements.discard("avenc_alac")
     if "asfmux" not in available_elements:
         available_elements.discard("avenc_wmav2")
 
@@ -199,6 +201,13 @@ def create_aac_encoder():
         return f"faac bitrate={bitrate} rate-control=2 ! mp4mux"
 
     return f"avenc_aac bitrate={bitrate} ! mp4mux"
+
+
+def create_alac_encoder():
+    """Return an alac encoder for the gst pipeline string."""
+    # The encoder only outputs mono and stereo. Prefer stereo, because otherwise
+    # files with more than two channels become mono. Mono files are not changed.
+    return "audio/x-raw,channels=2;audio/x-raw,channels=1 ! avenc_alac ! mp4mux"
 
 
 def create_opus_encoder():
@@ -543,6 +552,7 @@ class Converter(Task):
             "audio/x-wav": create_wav_encoder,
             "audio/mpeg": create_mp3_encoder,
             "audio/x-m4a": create_aac_encoder,
+            "audio/x-alac": create_alac_encoder,
             "audio/ogg; codecs=opus": create_opus_encoder,
             "audio/x-ms-wma": create_wma_encoder,
         }[self.output_mime_type]()
