@@ -32,6 +32,26 @@ from soundconverter.util.task import Task
 from soundconverter.util.taskqueue import TaskQueue, Timer
 
 
+def iterate_pending():
+    """Handle all events that are waiting in the main loop."""
+    context = GLib.MainContext.default()
+    while context.pending():
+        context.iteration(False)
+
+
+def wait_until(condition, timeout=10):
+    """Handle events until the condition is met.
+
+    Unlike sleeping for a fixed time, this also works on a slow computer.
+    """
+    end = time.monotonic() + timeout
+    while not condition():
+        if time.monotonic() > end:
+            raise AssertionError(f"Condition not met after {timeout}s")
+        iterate_pending()
+        time.sleep(0.005)
+
+
 class SyncSleepTask(Task):
     """Task that does nothing.
 
@@ -73,6 +93,7 @@ class AsyncSleepTask(Task):
         self.paused = False
         self.cancelled = False
         self.resume_event = threading.Event()
+        self.thread = None
         super().__init__()
 
     def get_progress(self):
@@ -126,8 +147,8 @@ class AsyncSleepTask(Task):
         bus = Gst.Bus()
         bus.connect("message", self.done)
         bus.add_signal_watch()
-        thread = threading.Thread(target=self.async_stuff, args=(bus,))
-        thread.start()
+        self.thread = threading.Thread(target=self.async_stuff, args=(bus,))
+        self.thread.start()
         # don't do thread.join, because that would block the main thread
 
     def done(self, bus, message):
@@ -150,64 +171,48 @@ class AsyncSleepTaskTest(unittest.TestCase):
     """Checks if async Task class functions are working properly."""
 
     def test_pause_resume(self):
-        loop = GLib.MainLoop()
-        context = loop.get_context()
-
         task = AsyncSleepTask()
         self.assertEqual(task.get_progress()[0], 0)
         done = Mock()
         task.connect("done", done)
 
         task.run()
-        time.sleep(0.15)
-        context.iteration(False)
-        self.assertGreater(task.get_progress()[0], 0)
+        wait_until(lambda: task.get_progress()[0] > 0)
         self.assertLess(task.get_progress()[0], 1)
         done.assert_not_called()
 
         task.pause()
-        time.sleep(0.15)
-        context.iteration(False)
+        # longer than the task needs to complete
+        time.sleep(0.4)
+        iterate_pending()
         self.assertGreater(task.get_progress()[0], 0)
         self.assertLess(task.get_progress()[0], 1)
         done.assert_not_called()
 
         task.resume()
-        time.sleep(0.15)
-        context.iteration(False)
-        done.assert_called_with(task)
+        wait_until(lambda: done.called)
+        done.assert_called_once_with(task)
         self.assertEqual(task.get_progress()[0], 1)
 
     def test_cancel_run(self):
-        loop = GLib.MainLoop()
-        context = loop.get_context()
-
         task = AsyncSleepTask()
         done = Mock()
         task.connect("done", done)
 
         task.run()
-        time.sleep(0.15)
-        context.iteration(False)
+        wait_until(lambda: task.get_progress()[0] > 0)
         done.assert_not_called()
 
         task.cancel()
-        done.assert_not_called()
-
-        time.sleep(0.15)
-        context.iteration(False)
+        task.thread.join()
+        iterate_pending()
         done.assert_not_called()
 
         task.run()
         done.assert_not_called()
 
-        time.sleep(0.15)
-        context.iteration(False)
-        done.assert_not_called()
-
-        time.sleep(0.15)
-        context.iteration(False)
-        done.assert_called_with(task)
+        wait_until(lambda: done.called)
+        done.assert_called_once_with(task)
 
 
 class AsyncMulticoreTaskQueueTest(unittest.TestCase):
@@ -253,7 +258,10 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
         self.assertEqual(self.q.pending.qsize(), 0)
         self.assertEqual(len(self.q.running), 0)
 
-    def test_pause_resume(self):
+    @patch("soundconverter.util.taskqueue.time.time")
+    def test_pause_resume(self, now):
+        # the durations are checked with a fake clock, the tasks really run
+        now.return_value = 100
         self.num_jobs = 5
         get_gio_settings().set_int("number-of-jobs", self.num_jobs)
 
@@ -268,8 +276,9 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
         self.assertEqual(self.q.pending.qsize(), self.num_tasks - self.num_jobs)
         self.assertEqual(len(self.q.running), self.num_jobs)
 
-        time.sleep(0.1)
-        self.assertGreater(self.q.get_duration(), 0.08)
+        wait_until(lambda: all(t.get_progress()[0] > 0 for t in self.q.running))
+        now.return_value = 110
+        self.assertEqual(self.q.get_duration(), 10)
         self.assertGreater(self.q.get_progress()[0], 0)
         self.assertLess(self.q.get_progress()[0], 1)
         self.assertGreater(self.q.running[0].get_progress()[0], 0)
@@ -277,8 +286,6 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
         self.assertGreater(self.q.running[0].get_progress()[0], 0)
         self.assertLess(self.q.running[0].get_progress()[0], 1)
         self.assertEqual(len(self.q.get_progress()[1]), self.num_tasks)
-
-        duration_before = self.q.get_duration()
 
         self.q.pause()
         self.assertTrue(self.q.paused)
@@ -287,10 +294,9 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
 
         # after some time and running all accumulated glib events and stuff,
         # no job should be finished due to them being paused
-        time.sleep(0.3)
-        loop = GLib.MainLoop()
-        context = loop.get_context()
-        context.iteration(False)
+        time.sleep(0.4)
+        now.return_value = 150
+        iterate_pending()
         self.assertGreater(self.q.get_progress()[0], 0)
         self.assertLess(self.q.get_progress()[0], 1)
         self.assertGreater(self.q.running[0].get_progress()[0], 0)
@@ -300,12 +306,11 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
         self.assertEqual(self.q.pending.qsize(), self.num_tasks - self.num_jobs)
         self.assertEqual(len(self.q.running), self.num_jobs)
 
-        # possibly some miniscule time passes until the pause time is
-        # stored in self.q, so allow for some small difference
-        self.assertLess(abs(duration_before - self.q.get_duration()), 0.001)
+        # the pause is not included
+        self.assertEqual(self.q.get_duration(), 10)
 
         self.q.resume()
-        self.assertLess(abs(duration_before - self.q.get_duration()), 0.001)
+        self.assertEqual(self.q.get_duration(), 10)
         self.assertFalse(self.q.paused)
         # even after resuming, time has to pass
         self.assertEqual(self.q.pending.qsize(), self.num_tasks - self.num_jobs)
@@ -318,9 +323,8 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
         self.assertEqual(len(self.q.get_progress()[1]), self.num_tasks)
 
         # wait until the queue is completely done
-        while len(self.q.done) < self.num_tasks:
-            # this blocks until bus.post(msg) is called:
-            context.iteration(True)
+        now.return_value = 155
+        wait_until(lambda: len(self.q.done) == self.num_tasks)
 
         self.assertEqual(len(self.q.done), self.num_tasks)
         self.assertEqual(self.q.pending.qsize(), 0)
@@ -328,9 +332,9 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
         self.assertEqual(self.q.get_progress()[0], 1)
         self.assertEqual(self.q.done[0].get_progress()[0], 1)
 
-        duration = self.q.get_duration()
-        time.sleep(0.05)
-        self.assertLess(abs(self.q.get_duration() - duration), 0.001)
+        self.assertEqual(self.q.get_duration(), 15)
+        now.return_value = 200
+        self.assertEqual(self.q.get_duration(), 15)
         self.assertEqual(len(self.q.get_progress()[1]), self.num_tasks)
 
     def test_cancel_run(self):
@@ -338,12 +342,10 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
         self.num_jobs = 5
         get_gio_settings().set_int("number-of-jobs", self.num_jobs)
 
-        loop = GLib.MainLoop()
-        context = loop.get_context()
-
         self.assertEqual(len(self.q.done), 0)
         self.assertEqual(self.q.pending.qsize(), self.num_tasks)
         self.assertEqual(len(self.q.running), 0)
+        self.assertEqual(self.q.get_progress()[0], 0)
         self.assertEqual(self.q.get_duration(), 0)
 
         self.q.run()
@@ -351,10 +353,9 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
         self.assertEqual(self.q.pending.qsize(), self.num_tasks - self.num_jobs)
         self.assertEqual(len(self.q.running), self.num_jobs)
 
-        self.assertEqual(self.q.get_progress()[0], 0)
-        time.sleep(0.15)
-        context.iteration(False)
-        self.assertGreater(self.q.get_duration(), 0.1)
+        tasks = list(self.q.running)
+        wait_until(lambda: all(t.get_progress()[0] > 0 for t in tasks))
+        self.assertGreater(self.q.get_duration(), 0)
         self.assertGreater(self.q.get_progress()[0], 0)
         self.assertLess(self.q.get_progress()[0], 1)
 
@@ -367,8 +368,9 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
 
         # after some time and running all accumulated glib events and stuff,
         # no job should be finished due to them not running anymore.
-        time.sleep(0.3)
-        context.iteration(False)
+        for task in tasks:
+            task.thread.join()
+        iterate_pending()
 
         self.assertEqual(self.q.get_duration(), 0)
         self.assertEqual(len(self.q.done), 0)
@@ -377,25 +379,18 @@ class AsyncMulticoreTaskQueueTest(unittest.TestCase):
         self.assertEqual(self.q.get_progress()[0], 0)
 
         self.q.run()
-        # even after resuming, time has to pass, but the previous progress of
-        # 0.3 seconds should be reset.
-        time.sleep(0.15)
-        context.iteration(False)
+        # even after resuming, time has to pass, because the previous progress
+        # was reset.
+        wait_until(lambda: self.q.get_progress()[0] > 0)
 
-        self.assertGreater(self.q.get_duration(), 0.1)
+        self.assertGreater(self.q.get_duration(), 0)
         self.assertEqual(len(self.q.done), 0)
         self.assertEqual(self.q.pending.qsize(), self.num_tasks - self.num_jobs)
         self.assertEqual(len(self.q.running), self.num_jobs)
         self.assertGreater(self.q.get_progress()[0], 0)
         self.assertLess(self.q.get_progress()[0], 1)
 
-        # only after some more time all are done, but don't sleep longer
-        # than 0.15 more seconds, because after 0.25s they should be done.
-        slept = 0
-        while len(self.q.done) < self.num_tasks and slept < 0.15:
-            time.sleep(0.05)
-            slept += 0.05
-            context.iteration(False)
+        wait_until(lambda: len(self.q.done) == self.num_tasks)
 
         self.assertEqual(len(self.q.done), self.num_tasks)
         self.assertEqual(self.q.pending.qsize(), 0)
@@ -496,30 +491,30 @@ class TestTimer(unittest.TestCase):
             now.return_value = 200
             self.assertEqual(timer.get_duration(), 30)
 
-    def test(self):
+    @patch("soundconverter.util.taskqueue.time.time")
+    def test(self, now):
+        now.return_value = 0
         timer = Timer()
-        time.sleep(0.01)
+        now.return_value = 10
         self.assertEqual(timer.get_duration(), 0)
         timer.start()
-        self.assertLess(timer.get_duration(), 0.001)
-        time.sleep(0.01)
-        self.assertLess(timer.get_duration(), 0.011)
+        self.assertEqual(timer.get_duration(), 0)
+        now.return_value = 20
+        self.assertEqual(timer.get_duration(), 10)
         timer.pause()
-        time.sleep(0.01)
-        self.assertLess(timer.get_duration(), 0.011)
+        now.return_value = 30
+        self.assertEqual(timer.get_duration(), 10)
         timer.resume()
-        time.sleep(0.01)
-        self.assertLess(timer.get_duration(), 0.021)
-        timer.pause()
-        time.sleep(0.01)
-        timer.resume()
-        self.assertLess(timer.get_duration(), 0.021)
+        now.return_value = 40
+        self.assertEqual(timer.get_duration(), 20)
+        timer.stop()
+        now.return_value = 50
+        self.assertEqual(timer.get_duration(), 20)
         timer.reset()
-        time.sleep(0.01)
         self.assertEqual(timer.get_duration(), 0)
         timer.start()
-        time.sleep(0.01)
-        self.assertLess(timer.get_duration(), 0.011)
+        now.return_value = 60
+        self.assertEqual(timer.get_duration(), 10)
 
 
 if __name__ == "__main__":
