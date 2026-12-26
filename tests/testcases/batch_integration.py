@@ -31,7 +31,10 @@ from unittest.mock import patch
 
 from util import launch, reset_settings
 
-from soundconverter.gstreamer.converter import available_elements
+from soundconverter.gstreamer.converter import (
+    available_elements,
+    find_available_elements,
+)
 from soundconverter.gstreamer.discoverer import Discoverer
 from soundconverter.interface.batch import cli_convert
 from soundconverter.interface.mainloop import gtk_iteration
@@ -162,6 +165,22 @@ class BatchIntegration(unittest.TestCase):
                 with wave.open(f"tests/tmp/wav/{name}.wav") as file:
                     self.assertEqual(file.getframerate(), rate)
                     self.assertEqual(file.readframes(file.getnframes()), samples)
+
+    @patch("soundconverter.gstreamer.converter.logger.error")
+    @patch("soundconverter.gstreamer.converter.Gst.ElementFactory.find")
+    def test_missing_encoder_message(self, find, error):
+        with patch("soundconverter.gstreamer.converter.available_elements", set()):
+            # any of the aac encoders is enough
+            for encoder in ("faac", "avenc_aac", "fdkaacenc"):
+                others = {"faac", "avenc_aac", "fdkaacenc"} - {encoder}
+                find.side_effect = lambda name, others=others: name not in others
+                find_available_elements()
+                error.assert_not_called()
+
+            find.side_effect = lambda name: "aac" not in name
+            find_available_elements()
+            error.assert_called_once()
+            self.assertIn("aac-enc", error.call_args[0][0])
 
     def test_vbr(self):
         launch(

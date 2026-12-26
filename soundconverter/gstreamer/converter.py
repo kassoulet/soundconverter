@@ -87,6 +87,8 @@ def find_available_elements():
             logger.debug(
                 f'{encoder} gstreamer element from "{package}" not found\n',
             )
+        # one of the elements is enough
+        have_it = have_it or result.get(function, (False, None))[0]
         result[function] = (have_it, package)
 
     for function in result:
